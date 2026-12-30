@@ -2,7 +2,7 @@ package org.museswitcher.android.ui
 
 import java.util.Locale
 
-enum class UiLocale { CHINESE, TRADITIONAL_CHINESE, ENGLISH, KOREAN, RUSSIAN, INDONESIAN }
+enum class UiLocale { CHINESE, TRADITIONAL_CHINESE, ENGLISH, KOREAN, RUSSIAN, INDONESIAN, PERSIAN }
 
 /**
  * Lightweight locale selection for "system" | "zh-CN" | "zh-TW" | "en-US" | "ko-KR" | "ru-RU" | "id-ID".
@@ -23,6 +23,7 @@ object AppLang {
             "ko-KR", "ko" -> UiLocale.KOREAN
             "ru-RU", "ru" -> UiLocale.RUSSIAN
             "id-ID", "id", "in" -> UiLocale.INDONESIAN
+            "fa-IR", "fa" -> UiLocale.PERSIAN
             else -> fromSystem(systemLocale)
         }
     }
@@ -32,6 +33,7 @@ object AppLang {
         "ko" -> UiLocale.KOREAN
         "ru" -> UiLocale.RUSSIAN
         "id", "in" -> UiLocale.INDONESIAN
+        "fa" -> UiLocale.PERSIAN
         else -> UiLocale.ENGLISH
     }
 
@@ -49,8 +51,12 @@ object AppLang {
         UiLocale.KOREAN -> ko
         UiLocale.RUSSIAN -> ru
         UiLocale.INDONESIAN -> Indonesian.translate(zh, en)
+        UiLocale.PERSIAN -> Persian.translate(zh, en)
     }
 
     /** Simplified or Traditional Chinese UI. */
     fun isChinese(locale: UiLocale): Boolean = locale == UiLocale.CHINESE || locale == UiLocale.TRADITIONAL_CHINESE
+
+    /** Right-to-left UI (Persian). */
+    fun isRtl(locale: UiLocale): Boolean = locale == UiLocale.PERSIAN
 }

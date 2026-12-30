@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -401,6 +403,7 @@ fun SettingsScreen(
                         "ko-KR" to "한국어",
                         "ru-RU" to "Русский",
                         "id-ID" to "Bahasa Indonesia",
+                        "fa-IR" to "فارسی",
                     ),
                     selectedKey = settings.language,
                     onSelect = { onUpdateSettings(settings.copy(language = it)) },
@@ -691,25 +694,28 @@ private fun ActionTileButton(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PillSelectorRow(
     options: List<Pair<String, String>>,
     selectedKey: String,
     onSelect: (String) -> Unit,
 ) {
-    Row(
+    FlowRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(11.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        maxItemsInEachRow = 4,
     ) {
         options.forEach { (key, label) ->
             val selected = key == selectedKey
             Box(
                 modifier = Modifier
-                    .weight(1f)
+                    .weight(1f, fill = true)
                     .clip(RoundedCornerShape(9.dp))
                     .background(if (selected) MaterialTheme.colorScheme.surface else Color.Transparent)
                     .then(

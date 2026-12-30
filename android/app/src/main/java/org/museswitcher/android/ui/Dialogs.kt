@@ -96,6 +96,23 @@ private val COMMON_TIMEZONES_ID = listOf(
     "UTC" to "UTC",
 )
 
+private val COMMON_TIMEZONES_FA = listOf(
+    "" to "منطقه زمانی سیستم (پیش‌فرض)",
+    "Asia/Tehran" to "ایران · تهران",
+    "America/Los_Angeles" to "غرب آمریکا · لس‌آنجلس",
+    "America/New_York" to "شرق آمریکا · نیویورک",
+    "Europe/London" to "بریتانیا · لندن",
+    "Europe/Berlin" to "آلمان · برلین",
+    "Asia/Singapore" to "سنگاپور",
+    "Asia/Seoul" to "کره جنوبی · سئول",
+    "Asia/Tokyo" to "ژاپن · توکیو",
+    "Asia/Hong_Kong" to "هنگ‌کنگ",
+    "Asia/Taipei" to "تایپه",
+    "Asia/Shanghai" to "شانگهای",
+    "Asia/Ho_Chi_Minh" to "ویتنام · هوشی‌مین",
+    "UTC" to "UTC",
+)
+
 private val COMMON_TIMEZONES_EN = listOf(
     "" to "Follow System Timezone (Default)",
     "America/Los_Angeles" to "US West · Los Angeles",
@@ -167,6 +184,7 @@ fun AccountEditorSheet(
         UiLocale.KOREAN -> COMMON_TIMEZONES_KO
         UiLocale.RUSSIAN -> COMMON_TIMEZONES_RU
         UiLocale.INDONESIAN -> COMMON_TIMEZONES_ID
+        UiLocale.PERSIAN -> COMMON_TIMEZONES_FA
     }
     val selectedTzLabel = tzList.firstOrNull { it.first == timezone }?.second
         ?: timezone.ifBlank { tzList.first().second }

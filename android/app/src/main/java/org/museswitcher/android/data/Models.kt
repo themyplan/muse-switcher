@@ -125,6 +125,25 @@ fun QuickPromptRecord.localizedFor(locale: UiLocale): QuickPromptRecord {
             )
             else -> this
         }
+        UiLocale.PERSIAN -> when (id) {
+            "qp-summary" -> copy(
+                label = "خلاصه نکات",
+                content = "لطفاً مطالب بالا را در ۳ تا ۵ نتیجه اصلی و گام‌های بعدی خلاصه کن.",
+            )
+            "qp-polish" -> copy(
+                label = "بهبود متن",
+                content = "لطفاً متن زیر را واضح‌تر، طبیعی‌تر و کوتاه‌تر بازنویسی کن:",
+            )
+            "qp-translate" -> copy(
+                label = "ترجمه فارسی/انگلیسی",
+                content = "لطفاً متن زیر را به انگلیسی طبیعی ترجمه کن (اگر انگلیسی است، به فارسی ترجمه کن):",
+            )
+            "qp-review" -> copy(
+                label = "بررسی کد",
+                content = "لطفاً از دید یک مهندس ارشد این طرح یا کد را بررسی کن و فقط خطرهای مهم و کمترین تغییرهای لازم را بگو:",
+            )
+            else -> this
+        }
         UiLocale.TRADITIONAL_CHINESE -> copy(label = ZhTw.convert(label), content = ZhTw.convertPrompt(content))
         UiLocale.INDONESIAN -> when (id) {
             "qp-summary" -> copy(

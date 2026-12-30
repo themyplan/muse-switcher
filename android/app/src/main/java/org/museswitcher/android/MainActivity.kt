@@ -22,8 +22,11 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -288,6 +291,9 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val locale = AppLang.resolve(appState.settings.language)
+            CompositionLocalProvider(
+                LocalLayoutDirection provides if (AppLang.isRtl(locale)) LayoutDirection.Rtl else LayoutDirection.Ltr,
+            ) {
             MuseAtelierTheme(darkModePref = appState.settings.darkMode) {
                 val drawerState = rememberDrawerState(DrawerValue.Closed)
                 val snackbarHostState = remember { SnackbarHostState() }
@@ -500,6 +506,7 @@ class MainActivity : ComponentActivity() {
                         },
                     )
                 }
+            }
             }
         }
     }
