@@ -748,8 +748,10 @@ export function pickLocalizedReleaseNotes(raw: string, lang: ResolvedLang): stri
 }
 
 export function applyLocaleDomPass(root: HTMLElement, lang: ResolvedLang): void {
-  document.documentElement.lang = lang;
-  document.documentElement.dir = lang === "fa-IR" ? "rtl" : "ltr";
+  if (typeof document !== "undefined" && document.documentElement) {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "fa-IR" ? "rtl" : "ltr";
+  }
   if (lang === "zh-CN") return;
   if (lang === "zh-TW") {
     applyTaiwanDomPass(root);

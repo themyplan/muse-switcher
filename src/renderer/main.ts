@@ -4820,7 +4820,7 @@ function renderMuseCodeStage(): string {
                         <select id="sel-ml-account" class="input" style="height:26px;font-size:11.5px;padding:0 6px;min-width:130px">
                           ${accs.map((a) => `<option value="${esc(a.id)}" ${a.id === museLinkSelectedAccountId ? "selected" : ""}>${esc(a.alias || a.email || a.id.slice(0, 6))}${mlBindings[a.id] ? " ✓" : ""}</option>`).join("")}
                         </select>
-                        <input id="inp-ml-url" class="input mono" style="flex:1;min-width:170px;height:26px;font-size:11.5px;padding:0 8px" placeholder="https://xxx.ts.net/agent/v1" value="${esc(curBind?.connectorUrl || "")}" />
+                        <input id="inp-ml-url" dir="ltr" class="input mono" style="flex:1;min-width:170px;height:26px;font-size:11.5px;padding:0 8px" placeholder="https://xxx.ts.net/agent/v1" value="${esc(curBind?.connectorUrl || "")}" />
                         <input id="inp-ml-token" class="input mono" style="width:150px;height:26px;font-size:11.5px;padding:0 8px" placeholder="${bi("Token 备注/片段", "Token memo")}" value="${esc(curBind?.tokenHint || "")}" />
                         <button class="btn xs primary" id="btn-ml-save-bind">${bi("保存", "Save")}</button>
                         ${curBind?.connectorUrl ? `<button class="btn xs" id="btn-ml-copy-url">${bi("复制地址", "Copy URL")}</button>` : ""}
@@ -5682,7 +5682,7 @@ function renderSyncStage(): string {
                     ? `
                       <div class="field">
                         <label>${bi("WebDAV 子目录名", "WebDAV Subfolder")}</label>
-                        <input id="rv-webdav-subdir" class="input" placeholder="Muse-Relay-Vault" value="${esc(rv.webdavSubdir)}" />
+                        <input id="rv-webdav-subdir" dir="ltr" class="input" placeholder="Muse-Relay-Vault" value="${esc(rv.webdavSubdir)}" />
                         <div class="hint-text" style="margin-top:4px">${
                           wd.url
                             ? bi(`当前复用 WebDAV：${esc(wd.url)}`, `Using WebDAV: ${esc(wd.url)}`)
@@ -5957,7 +5957,7 @@ function renderSyncStage(): string {
             <div class="panel-card-desc">${bi("在旧电脑点「导出全部账号备份」→ 把文件传到新电脑 → 在新电脑点「导入并增量合并」即可完整迁移。口令仅在本地加解密，绝不上传。", "Export on your old computer → transfer the .musebackup file → import & merge on the new computer. Passphrase stays local.")}</div>
             <div class="field">
               <label>加密 / 解密口令（导出至少 12 位）</label>
-              <input id="sync-passphrase" class="input" type="password" placeholder="输入自定义口令…" value="${esc(syncPassphrase)}" />
+              <input id="sync-passphrase" dir="ltr" class="input" type="password" placeholder="输入自定义口令…" value="${esc(syncPassphrase)}" />
             </div>
             <div class="field-row">
               <button class="btn primary" id="btn-export-backup">${ICO.download} ${bi("一键导出全部账号备份", "Export All Accounts Backup")}</button>
@@ -5979,20 +5979,20 @@ function renderSyncStage(): string {
             <div class="panel-card-desc">兼容坚果云、Nextcloud、AList / OpenList、NAS 等标准 WebDAV 服务（公网强制 HTTPS，局域网支持 HTTP）。</div>
             <div class="field">
               <label>WebDAV 目录地址</label>
-              <input id="wd-url" class="input" placeholder="例如 https://dav.jianguoyun.com/dav/muse-switcher/" value="${esc(wd.url)}" />
+              <input id="wd-url" dir="ltr" class="input" placeholder="例如 https://dav.jianguoyun.com/dav/muse-switcher/" value="${esc(wd.url)}" />
             </div>
             <div class="field-row">
               <div class="field" style="flex:1">
                 <label>用户名</label>
-                <input id="wd-user" class="input" value="${esc(wd.username)}" />
+                <input id="wd-user" dir="ltr" class="input" value="${esc(wd.username)}" />
               </div>
               <div class="field" style="flex:1">
                 <label>应用密码</label>
-                <input id="wd-pass" class="input" type="password" value="${esc(wd.password)}" />
+                <input id="wd-pass" dir="ltr" class="input" type="password" value="${esc(wd.password)}" />
               </div>
               <div class="field" style="flex:1">
                 <label>同步文件名</label>
-                <input id="wd-file" class="input" value="${esc(wd.filename)}" />
+                <input id="wd-file" dir="ltr" class="input" value="${esc(wd.filename)}" />
               </div>
             </div>
             <div class="field-row">
@@ -6783,7 +6783,7 @@ function renderModal(): string {
                 `;
               })()}
               <div class="field-row">
-                <input id="m-acc-proxy" class="input" placeholder="${bi("留空跟随系统，或填 socks5://user:pass@host:port / host:port:user:pass", "Leave blank for system, or paste socks5://user:pass@host:port / host:port:user:pass")}" value="${esc(modal.proxyUrl)}" />
+                <input id="m-acc-proxy" dir="ltr" class="input" placeholder="${bi("留空跟随系统，或填 socks5://user:pass@host:port / host:port:user:pass", "Leave blank for system, or paste socks5://user:pass@host:port / host:port:user:pass")}" value="${esc(modal.proxyUrl)}" />
                 <button class="btn sm" id="btn-test-proxy">${bi("测试连接", "Test")}</button>
               </div>
               ${modal.proxyTestMsg ? `<div class="hint-text">${esc(modal.proxyTestMsg)}</div>` : ""}
@@ -6808,7 +6808,7 @@ function renderModal(): string {
             </div>
             <div class="field">
               <label>导入 Cookie（可选，支持 JSON 数组 / Netscape cookies.txt / HTTP Cookie 请求头）</label>
-              <textarea id="m-acc-cookie" class="textarea mono" rows="4" placeholder="粘贴 muse.ai（及可选 meta.com）Cookie，系统自动过滤其他域名…">${esc(modal.cookieText)}</textarea>
+              <textarea id="m-acc-cookie" dir="ltr" class="textarea mono" rows="4" placeholder="粘贴 muse.ai（及可选 meta.com）Cookie，系统自动过滤其他域名…">${esc(modal.cookieText)}</textarea>
               <div class="hint-text">提示：同时包含 .muse.ai 与 .meta.com Cookie 时，可自动识别真实邮箱。</div>
             </div>
           </div>
@@ -6887,7 +6887,7 @@ function renderModal(): string {
             </div>
             <div class="field">
               <label>${bi("Muse Space / 页面链接（仅支持 https://muse.ai）", "Muse Space / Page URL (https://muse.ai only)")}</label>
-              <input id="m-space-url" class="input" placeholder="https://muse.ai/spaces/..." value="${esc(modal.urlDraft)}" />
+              <input id="m-space-url" dir="ltr" class="input" placeholder="https://muse.ai/spaces/..." value="${esc(modal.urlDraft)}" />
             </div>
             <div class="field">
               <label>${bi("空间备注名（可选）", "Space Label (optional)")}</label>
@@ -7234,7 +7234,7 @@ function renderModal(): string {
                 ? `
               <div class="field">
                 <label>API Base URL</label>
-                <input id="m-ext-url" class="input" value="${esc(modal.baseUrl)}" placeholder="https://api.openai.com/v1" />
+                <input id="m-ext-url" dir="ltr" class="input" value="${esc(modal.baseUrl)}" placeholder="https://api.openai.com/v1" />
               </div>
               <div class="field-row">
                 <div class="field" style="flex:1">
@@ -8055,7 +8055,7 @@ function renderModal(): string {
             </div>
             <div class="field">
               <label>Base URL</label>
-              <input id="m-mc-url" class="input" value="${esc(modal.baseUrl)}" placeholder="https://openrouter.ai/api/v1" />
+              <input id="m-mc-url" dir="ltr" class="input" value="${esc(modal.baseUrl)}" placeholder="https://openrouter.ai/api/v1" />
             </div>
             <div class="field">
               <label>${bi("鉴权模式", "Auth Mode")}</label>
@@ -8264,6 +8264,7 @@ function render(): void {
   `;
   const resolvedLang = resolveLang(languagePref);
   document.documentElement.lang = resolvedLang;
+  document.documentElement.dir = resolvedLang === "fa-IR" ? "rtl" : "ltr";
   setTaiwanLiveConversion(resolvedLang === "zh-TW");
   syncNativeLanguage(resolvedLang);
   if (nextHtml === lastRenderedShellHtml && resolvedLang === lastRenderedShellLang) {

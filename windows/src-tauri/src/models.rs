@@ -1580,15 +1580,23 @@ pub fn load_store(path: &Path) -> MuseStoreFile {
   };
   // Current format on Windows: DPAPI-encrypted envelope (see save_store_atomic).
   // Older plaintext store files still load and are re-encrypted on next save.
-  let json_text = match decode_store_envelope(&raw) {
-    Some(plain) => plain,
-    None => raw.clone(),
+  // A DPAPI envelope that cannot be decrypted (different Windows user,
+  // copied profile, corruption) must never be parsed as a legacy store:
+  // its unknown fields would deserialize into an empty default store and
+  // the next save would overwrite the real data. Preserve it aside first.
+  let json_text = if is_store_envelope(&raw) {
+    match decode_store_envelope(&raw) {
+      Some(plain) => plain,
+      None => {
+        preserve_unreadable_store(path);
+        return create_default_store();
+      }
+    }
+  } else {
+    raw.clone()
   };
   let Ok(mut parsed) = serde_json::from_str::<MuseStoreFile>(&json_text) else {
-    // Never silently discard an unreadable store: keep a copy for recovery
-    // before falling back to defaults (the next save would overwrite it).
-    let backup = path.with_extension(format!("unreadable.{}.json", now_ms()));
-    let _ = fs::copy(path, &backup);
+    preserve_unreadable_store(path);
     return create_default_store();
   };
   parsed.plugins = ensure_builtin_plugins(parsed.plugins);
@@ -1615,7 +1623,15 @@ pub fn save_store_atomic(store: &MuseStoreFile, path: &Path) {
   // On Windows the whole store (proxy/WebDAV passwords, API keys, tokens)
   // is encrypted with DPAPI, bound to this Windows user account. If DPAPI
   // is unavailable we fall back to plaintext rather than losing settings.
-  let contents = encode_store_envelope(&json).unwrap_or(json);
+  // Fail closed on Windows: never silently write secrets as plaintext
+  // when DPAPI is unavailable; keep the previous file untouched.
+  #[cfg(target_os = "windows")]
+  let contents = match encode_store_envelope(&json) {
+    Some(envelope) => envelope,
+    None => return,
+  };
+  #[cfg(not(target_os = "windows"))]
+  let contents = json;
   let tmp = path.with_extension(format!("tmp.{}", uuid::Uuid::new_v4()));
   if fs::write(&tmp, contents).is_ok() {
     if fs::rename(&tmp, path).is_err() {
@@ -1649,6 +1665,22 @@ fn encode_store_envelope(json: &str) -> Option<String> {
 
 /// Returns the decrypted store JSON when `raw` is a DPAPI envelope,
 /// or None when it is a legacy plaintext store (or undecryptable).
+fn is_store_envelope(raw: &str) -> bool {
+  serde_json::from_str::<serde_json::Value>(raw)
+    .ok()
+    .and_then(|v| v.get("format")?.as_str().map(|f| f == STORE_ENVELOPE_FORMAT))
+    .unwrap_or(false)
+}
+
+/// Move an unreadable store aside so the next save creates a fresh file
+/// instead of overwriting the only copy of the user's data.
+fn preserve_unreadable_store(path: &Path) {
+  let backup = path.with_extension(format!("unreadable.{}.json", now_ms()));
+  if fs::rename(path, &backup).is_err() {
+    let _ = fs::copy(path, &backup);
+  }
+}
+
 fn decode_store_envelope(raw: &str) -> Option<String> {
   let value: serde_json::Value = serde_json::from_str(raw).ok()?;
   if value.get("format")?.as_str()? != STORE_ENVELOPE_FORMAT {

@@ -933,11 +933,11 @@ pub const RUNTIME_INIT_JS: &str = r####"  (() => {
         }
 
         // Auto-approve watcher (v2.3: audited MutationObserver + React PointerEvent click + strict modal safety + Muse Network privacy guard + zh-TW parity)
-        const ACCOUNT_SAFETY_RE = /注销|註銷|退出登录|退出登入|登出|退出账户|退出帳戶|确认退出|確認登出|支付|付款|购买|購買|订阅|訂閱|充值|儲值|转账|轉帳|更改邮箱|更改信箱|停用|封禁|删除账号|刪除帳號|永久删除|永久刪除|额度恢复后自动生成|額度恢復後自動產生|logout|log out|sign out|payment|purchase|billing|checkout|subscribe|charge|transfer|deactivate|delete\s+account|auto[- ]?generate\s+when|schedule\s+when\s+quota/i;
+        const ACCOUNT_SAFETY_RE = /注销|註銷|退出登录|退出登入|登出|退出账户|退出帳戶|确认退出|確認登出|支付|付款|购买|購買|订阅|訂閱|充值|儲值|转账|轉帳|更改邮箱|更改信箱|停用|封禁|删除账号|刪除帳號|永久删除|永久刪除|额度恢复后自动生成|額度恢復後自動產生|logout|log out|sign out|payment|purchase|billing|checkout|subscribe|charge|transfer|deactivate|delete\s+account|password|credential|secret|api[- ]?key|access\s+token|two[- ]?factor|2fa|auto[- ]?generate\s+when|schedule\s+when\s+quota/i;
         const NETWORK_PRIVACY_RE = /muse\s*network|connect\s+(?:your\s+)?muse\s+with|accept\s+(?:network\s+)?invite|share\s+(?:with|to)\s+(?:friends?|contacts?|others?|family|colleagues?)|send\s+(?:your\s+)?(?:calendar|schedule|personal|private)\s+(?:info|data|details)|external\s+contact|网络邀请|網路邀請|好友邀请|好友邀請|对外共享|對外共享|对外发送|對外發送|外部联系人|外部聯絡人|共享给.{0,12}(?:好友|联系人|聯絡人|同事|家人|对方|對方)|发送给.{0,12}(?:好友|联系人|聯絡人|同事|家人|对方|對方)|傳送給.{0,12}(?:好友|聯絡人|同事|家人|對方)/i;
         const DESTRUCTIVE_BTN_RE = /删除|刪除|移除|清空|清除|重置|重設|销毁|銷毀|格式化|注销|註銷|退出|登出|支付|付款|购买|購買|断开|中斷|斷開|撤销|撤銷|delete|remove|clear|reset|destroy|drop|erase|wipe|format|logout|sign out|pay|purchase|disconnect|revoke/i;
         const MODAL_DESTRUCTIVE_RE = /删除|刪除|移除|清空|清除|重置|重設|断开|中斷|斷開|撤销|撤銷|销毁|銷毀|格式化|delete|remove|clear\s+(?:all|chat|history|data)|reset|disconnect|revoke|destroy|erase|wipe/i;
-        const DESTRUCTIVE_CMD_RE = /\brm\s+-[a-z]*r[a-z]*f|\bdrop\s+(?:table|database)\b|\btruncate\s+table\b|\bmkfs\b|\bformat\s+[a-z]:|清空全部|永久删除|永久刪除|删除所有|刪除所有|重置密码|重設密碼|修改密码|修改密碼/i;
+        const DESTRUCTIVE_CMD_RE = /\brm\s+-[a-z]*r[a-z]*f|\b(?:del|erase)\s+\/[a-z]*[sq]|\b(?:rmdir|rd)\s+\/s|\bremove-item\b[^\n]{0,80}-recurse|\breg\s+delete\b|\bdiskpart\b|\bformat-volume\b|\bcipher\s+\/w|\bshutdown\s+\/[rs]\b|\bgit\s+push\b[^\n]{0,60}--force|\bicacls\b[^\n]{0,80}\/grant|\btakeown\b|\b(?:invoke-expression|iex)\b|\b(?:iwr|invoke-webrequest|curl|wget)\b[^\n]{0,120}\|\s*(?:iex|invoke-expression|sh|bash)\b|\bdrop\s+(?:table|database)\b|\btruncate\s+table\b|\bmkfs\b|\bformat\s+[a-z]:|清空全部|永久删除|永久刪除|删除所有|刪除所有|重置密码|重設密碼|修改密码|修改密碼/i;
         const PROMPT_RE = /授权|授權|审批|審批|审核|審核|需要审核|需要審核|待审核|待審核|核可|权限|權限|批准|请求允许|請求允許|請求核可|请求执行|請求執行|需要你的允许|需要您的允许|需要你的允許|需要您的允許|需要你的核可|需要您的核可|需要确认|需要確認|等待确认|等待確認|等待核可|待确认|待確認|待批准|待核可|是否(?:允许|允許|批准|核可|授权|授權|同意|运行|運行|执行|執行|使用)|要允许|要允許|要核可|允许\s*muse|允許\s*muse|核可\s*muse|(?:允许|允許|核可).{0,24}(?:打开|開啟|连接|連線|連結|访问|存取|造訪|执行|執行|运行|運行|读取|讀取|写入|寫入|调用|呼叫|发送|發送|傳送|创建|建立|修改|使用)|直接连接|直接連線|始终允许|始終允許|总是允许|總是允許|一律允許|全部允许|全部允許|运行命令|運行指令|执行命令|執行命令|執行指令|调用工具|呼叫工具|你的助手想要|你的助理想要|助手想要|助理想要|访问网站|存取網站|造訪網站|打开网站|開啟網站|访问该网站|允許存取|允许访问|浏览网页|瀏覽網頁|使用浏览器|使用瀏覽器|approve|approval|authorize|permission|(?:muse|assistant|agent)\s+(?:wants|would like)\s+to|needs (?:approval|review)|requires review|review required|waiting for (?:your )?(?:approval|confirmation|review)|confirm\s+(?:tool|command|action|execution|permission|access)|allow\s+muse|allow\s+.{0,32}\bto\b|direct\s+connection|always\s+allow|access\s+(?:this\s+)?(?:website|site|url|page)|visit\s+(?:this\s+)?(?:website|site|url)|run\s+(?:command|tool|script)|execute\s+(?:command|tool)|tool\s+(?:call|permission|approval)|use\s+(?:the\s+)?browser|grant\s+access/i;
         const SINGLE_APPROVE_BTN_RE = /^(?:(?:允许|允許)(?!.*(?:始终|始終|总是|總是|全部|一律))[^，。！？]{0,14}|本次(?:允许|允許|核可)|仅允许一次|僅允許一次|(?:允许|允許)一次|(?:允许|允許)(?:访问|存取|造訪)|允许本次访问|允許本次存取|(?:允许|允許)此网站|(?:允许|允許)此網站|(?:允许|允許)(?:运行|運行|执行|執行)|(?:批准|核可)(?!.*(?:始终|始終|总是|總是|全部|一律))[^，。！？]{0,12}|同意(?:并继续|並繼續)?|(?:确认|確認)(?:授权|授權|允许|允許|核可)|(?:继续|繼續)(?:执行|執行)|使用(?:浏览器|瀏覽器|工具)|运行|運行|执行|執行|接受|allow(?!\s+always)(?:\s+(?:once|this\s+time|access|this\s+site|command|tool))?|approve(?:\s+once)?|authorize|grant|accept(?:\s+once)?|use\s+(?:browser|tool)|run(?:\s+(?:once|command|tool))?)$/i;
         const ALWAYS_APPROVE_BTN_RE = /^(?:(?:总是|總是|始终|始終|永久|永遠|一直|全部|一律)(?:允许|允許|批准|核可|同意|接受|使用|运行|運行|执行|執行)[^，。！？]{0,36}|(?:允许|允許|批准|核可)[^，。！？]{0,12}(?:始终|始終|总是|總是|全部|一律|并记住|並記住|不再询问|不再詢問)[^，。！？]{0,24}|always(?:\s+(?:allow|approve|permit|trust|run|accept|use)(?:\s+[^，。！？!?\n]{0,48})?)?|(?:yes,\s*)?always(?:\s+allow)?|(?:allow|approve)\s+(?:always|all|for\s+this\s+(?:site|session|chat|conversation|thread|tool|domain)|every\s+time)(?:\s+[^，。！？!?\n]{0,36})?)$/i;
@@ -953,7 +953,7 @@ pub const RUNTIME_INIT_JS: &str = r####"  (() => {
           const s = String(txt || '');
           if (ACCOUNT_SAFETY_RE.test(s) || NETWORK_PRIVACY_RE.test(s)) return true;
           if (isButtonLabel && DESTRUCTIVE_BTN_RE.test(s)) return true;
-          if (isDialogScope && MODAL_DESTRUCTIVE_RE.test(s)) return true;
+          if (!isButtonLabel && MODAL_DESTRUCTIVE_RE.test(s)) return true;
           // The destructive-command filter is a hard floor: the "all tools"
           // option must never bypass it.
           if (!isButtonLabel && DESTRUCTIVE_CMD_RE.test(s)) return true;
@@ -1188,7 +1188,7 @@ pub const RUNTIME_INIT_JS: &str = r####"  (() => {
             btn = document.createElement('button');
             btn.id = '__muse_quote_pop__';
             btn.type = 'button';
-            btn.textContent = '↩ 引用回复';
+            btn.textContent = ((document.documentElement.lang || navigator.language || '').toLowerCase().startsWith('fa') ? '↩ نقل‌قول' : (document.documentElement.lang || navigator.language || '').toLowerCase().startsWith('en') ? '↩ Quote' : '↩ 引用回复');
             Object.assign(btn.style, {
               position: 'fixed', zIndex: '2147483645', display: 'none', alignItems: 'center', gap: '4px',
               padding: '6px 12px', borderRadius: '999px', border: '1px solid rgba(255,255,255,0.16)',
@@ -1309,7 +1309,7 @@ pub const RUNTIME_INIT_JS: &str = r####"  (() => {
             chip.style.color = isDark ? '#e5e7eb' : '#1f2937';
             const titleEl = chip.querySelector('.__mq_title');
             const snipEl = chip.querySelector('.__mq_snip');
-            if (titleEl) titleEl.textContent = lang.startsWith('en') ? '↩ Replying to' : '↩ 引用回复';
+            if (titleEl) titleEl.textContent = lang.startsWith('fa') ? '↩ پاسخ به نقل‌قول' : lang.startsWith('en') ? '↩ Replying to' : '↩ 引用回复';
             if (snipEl) snipEl.textContent = text;
             positionQuoteChip(chip);
             if (!__quoteRepositionTimer) {
@@ -1445,7 +1445,7 @@ pub const RUNTIME_INIT_JS: &str = r####"  (() => {
               __qText = text;
               const btn = ensureQuotePop();
               const lang = (document.documentElement.lang || navigator.language || '').toLowerCase();
-              btn.textContent = lang.startsWith('en') ? '↩ Quote' : '↩ 引用回复';
+              btn.textContent = lang.startsWith('fa') ? '↩ نقل‌قول' : lang.startsWith('en') ? '↩ Quote' : '↩ 引用回复';
               const cx = Math.max(64, Math.min(window.innerWidth - 64, rect.left + rect.width / 2));
               const top = Math.max(8, rect.top > 48 ? (rect.top - 38) : Math.min(window.innerHeight - 44, rect.bottom + 8));
               btn.style.left = Math.round(cx) + 'px';

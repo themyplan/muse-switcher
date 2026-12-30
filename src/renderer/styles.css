@@ -5758,3 +5758,9 @@ code {
     transition: none !important;
   }
 }
+
+/* Persian RTL: technical fields stay LTR; directional layout mirrors. */
+.input[dir="ltr"], .textarea[dir="ltr"] { direction: ltr; text-align: left; unicode-bidi: plaintext; }
+[dir="rtl"] .sidebar { border-right: none; border-left: 1px solid var(--border); }
+[dir="rtl"] blockquote, [dir="rtl"] .note { border-left: none; border-right: 3px solid var(--border); }
+[dir="rtl"] ul, [dir="rtl"] ol { padding-left: 0; padding-right: 18px; }
