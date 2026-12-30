@@ -51,8 +51,8 @@ export function encryptBackupPayload(
   passphrase: string
 ): EncryptedBackupEnvelope {
   const cleanPass = passphrase.trim();
-  if (cleanPass.length < 4) {
-    throw new Error("加密口令长度至少需要 4 位");
+  if (cleanPass.length < 12) {
+    throw new Error("加密口令长度至少需要 12 位");
   }
   const salt = crypto.randomBytes(16);
   const iv = crypto.randomBytes(12);

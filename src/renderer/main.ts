@@ -3054,8 +3054,8 @@ function renderAccountCard(
   `;
 }
 
-const GITHUB_REPO_URL = "https://github.com/lucaisgrowing/muse-switcher";
-const GITHUB_ISSUE_URL = "https://github.com/lucaisgrowing/muse-switcher/issues/new";
+const GITHUB_REPO_URL = "https://github.com/themyplan/muse-switcher";
+const GITHUB_ISSUE_URL = "https://github.com/themyplan/muse-switcher/issues/new";
 const WEBSITE_URL_ZH = "https://museswitcher.org/zh.html";
 const WEBSITE_URL_EN = "https://museswitcher.org/";
 const COMMUNITY_URL_ZH = "https://museswitcher.org/zh.html#community";
@@ -5956,7 +5956,7 @@ function renderSyncStage(): string {
             <div class="panel-card-title">${ICO.lock} ${bi("一键跨设备迁移（.musebackup 加密备份）", "One-Click Cross-Device Backup (.musebackup)")}</div>
             <div class="panel-card-desc">${bi("在旧电脑点「导出全部账号备份」→ 把文件传到新电脑 → 在新电脑点「导入并增量合并」即可完整迁移。口令仅在本地加解密，绝不上传。", "Export on your old computer → transfer the .musebackup file → import & merge on the new computer. Passphrase stays local.")}</div>
             <div class="field">
-              <label>加密 / 解密口令（至少 4 位）</label>
+              <label>加密 / 解密口令（导出至少 12 位）</label>
               <input id="sync-passphrase" class="input" type="password" placeholder="输入自定义口令…" value="${esc(syncPassphrase)}" />
             </div>
             <div class="field-row">
@@ -6464,7 +6464,7 @@ function renderModal(): string {
                 </div>
                 <div class="hint-text">
                   免费自建（每天 10 万次免费请求，支持直接粘贴 https:// 或 wss://）：
-                  <a href="#" data-open-url="https://github.com/lucaisgrowing/muse-switcher/tree/main/relay-worker">查看 1 分钟部署说明</a>
+                  <a href="#" data-open-url="https://github.com/themyplan/muse-switcher/tree/personal/relay-worker">查看 1 分钟部署说明</a>
                 </div>
               </div>
 
@@ -6681,7 +6681,7 @@ function renderModal(): string {
                 <strong>${bi("启动时自动检查更新", "Auto-check updates on launch")}</strong>
                 <small>${bi("有新版本时在左上角版本号处自动高亮提示", "Highlights the top-left version badge when a new release is ready")}</small>
               </div>
-              <input type="checkbox" class="switch" id="set-auto-updates" ${snapshot.settings.autoCheckUpdates !== false ? "checked" : ""} />
+              <input type="checkbox" class="switch" id="set-auto-updates" ${snapshot.settings.autoCheckUpdates === true ? "checked" : ""} />
             </div>
             <div class="update-star-card">
               <div class="update-star-copy">

@@ -779,7 +779,7 @@ impl Default for AppSettings {
       skills_watch_dir: String::new(),
       download_dir: String::new(),
       webdav: WebDavConfig::default(),
-      auto_check_updates: true,
+      auto_check_updates: false,
       auto_warmup_on_start: false,
       relay: RelayConfig::default(),
       relay_vault: RelayVaultConfig::default(),
@@ -1578,7 +1578,17 @@ pub fn load_store(path: &Path) -> MuseStoreFile {
   let Ok(raw) = fs::read_to_string(path) else {
     return create_default_store();
   };
-  let Ok(mut parsed) = serde_json::from_str::<MuseStoreFile>(&raw) else {
+  // Current format on Windows: DPAPI-encrypted envelope (see save_store_atomic).
+  // Older plaintext store files still load and are re-encrypted on next save.
+  let json_text = match decode_store_envelope(&raw) {
+    Some(plain) => plain,
+    None => raw.clone(),
+  };
+  let Ok(mut parsed) = serde_json::from_str::<MuseStoreFile>(&json_text) else {
+    // Never silently discard an unreadable store: keep a copy for recovery
+    // before falling back to defaults (the next save would overwrite it).
+    let backup = path.with_extension(format!("unreadable.{}.json", now_ms()));
+    let _ = fs::copy(path, &backup);
     return create_default_store();
   };
   parsed.plugins = ensure_builtin_plugins(parsed.plugins);
@@ -1602,11 +1612,148 @@ pub fn save_store_atomic(store: &MuseStoreFile, path: &Path) {
   let Ok(json) = serde_json::to_string_pretty(store) else {
     return;
   };
+  // On Windows the whole store (proxy/WebDAV passwords, API keys, tokens)
+  // is encrypted with DPAPI, bound to this Windows user account. If DPAPI
+  // is unavailable we fall back to plaintext rather than losing settings.
+  let contents = encode_store_envelope(&json).unwrap_or(json);
   let tmp = path.with_extension(format!("tmp.{}", uuid::Uuid::new_v4()));
-  if fs::write(&tmp, json).is_ok() {
+  if fs::write(&tmp, contents).is_ok() {
     if fs::rename(&tmp, path).is_err() {
       let _ = fs::copy(&tmp, path);
       let _ = fs::remove_file(&tmp);
     }
   }
+}
+
+// ---------------------------------------------------------------------------
+// Store file encryption at rest (Windows DPAPI).
+//
+// The store JSON contains proxy/WebDAV passwords, API keys and relay/Google
+// tokens. On Windows it is wrapped in an envelope whose payload is encrypted
+// with CryptProtectData (current-user scope), so another local account or an
+// offline disk read cannot recover the secrets. On other platforms (dev
+// builds) the store stays plaintext JSON, as before.
+// ---------------------------------------------------------------------------
+
+const STORE_ENVELOPE_FORMAT: &str = "muse-switcher-store-dpapi-v1";
+
+fn encode_store_envelope(json: &str) -> Option<String> {
+  let cipher = dpapi_protect(json.as_bytes())?;
+  use base64::Engine;
+  let envelope = serde_json::json!({
+    "format": STORE_ENVELOPE_FORMAT,
+    "data": base64::engine::general_purpose::STANDARD.encode(cipher),
+  });
+  serde_json::to_string_pretty(&envelope).ok()
+}
+
+/// Returns the decrypted store JSON when `raw` is a DPAPI envelope,
+/// or None when it is a legacy plaintext store (or undecryptable).
+fn decode_store_envelope(raw: &str) -> Option<String> {
+  let value: serde_json::Value = serde_json::from_str(raw).ok()?;
+  if value.get("format")?.as_str()? != STORE_ENVELOPE_FORMAT {
+    return None;
+  }
+  use base64::Engine;
+  let cipher = base64::engine::general_purpose::STANDARD
+    .decode(value.get("data")?.as_str()?)
+    .ok()?;
+  let plain = dpapi_unprotect(&cipher)?;
+  String::from_utf8(plain).ok()
+}
+
+#[cfg(target_os = "windows")]
+fn dpapi_protect(data: &[u8]) -> Option<Vec<u8>> {
+  dpapi_call(data, true)
+}
+
+#[cfg(target_os = "windows")]
+fn dpapi_unprotect(data: &[u8]) -> Option<Vec<u8>> {
+  dpapi_call(data, false)
+}
+
+#[cfg(not(target_os = "windows"))]
+fn dpapi_protect(_data: &[u8]) -> Option<Vec<u8>> {
+  None
+}
+
+#[cfg(not(target_os = "windows"))]
+fn dpapi_unprotect(_data: &[u8]) -> Option<Vec<u8>> {
+  None
+}
+
+#[cfg(target_os = "windows")]
+fn dpapi_call(data: &[u8], protect: bool) -> Option<Vec<u8>> {
+  #[repr(C)]
+  struct DataBlob {
+    cb_data: u32,
+    pb_data: *mut u8,
+  }
+  #[link(name = "crypt32")]
+  extern "system" {
+    fn CryptProtectData(
+      data_in: *const DataBlob,
+      description: *const u16,
+      optional_entropy: *const DataBlob,
+      reserved: *mut std::ffi::c_void,
+      prompt_struct: *mut std::ffi::c_void,
+      flags: u32,
+      data_out: *mut DataBlob,
+    ) -> i32;
+    fn CryptUnprotectData(
+      data_in: *const DataBlob,
+      description: *mut *mut u16,
+      optional_entropy: *const DataBlob,
+      reserved: *mut std::ffi::c_void,
+      prompt_struct: *mut std::ffi::c_void,
+      flags: u32,
+      data_out: *mut DataBlob,
+    ) -> i32;
+  }
+  #[link(name = "kernel32")]
+  extern "system" {
+    fn LocalFree(mem: *mut std::ffi::c_void) -> *mut std::ffi::c_void;
+  }
+  const CRYPTPROTECT_UI_FORBIDDEN: u32 = 0x1;
+  let input = DataBlob {
+    cb_data: data.len() as u32,
+    pb_data: data.as_ptr() as *mut u8,
+  };
+  let mut output = DataBlob {
+    cb_data: 0,
+    pb_data: std::ptr::null_mut(),
+  };
+  let ok = unsafe {
+    if protect {
+      CryptProtectData(
+        &input,
+        std::ptr::null(),
+        std::ptr::null(),
+        std::ptr::null_mut(),
+        std::ptr::null_mut(),
+        CRYPTPROTECT_UI_FORBIDDEN,
+        &mut output,
+      )
+    } else {
+      CryptUnprotectData(
+        &input,
+        std::ptr::null_mut(),
+        std::ptr::null(),
+        std::ptr::null_mut(),
+        std::ptr::null_mut(),
+        CRYPTPROTECT_UI_FORBIDDEN,
+        &mut output,
+      )
+    }
+  };
+  if ok == 0 || output.pb_data.is_null() {
+    return None;
+  }
+  let result = unsafe {
+    std::slice::from_raw_parts(output.pb_data, output.cb_data as usize).to_vec()
+  };
+  unsafe {
+    LocalFree(output.pb_data as *mut std::ffi::c_void);
+  }
+  Some(result)
 }

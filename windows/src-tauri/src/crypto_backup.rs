@@ -326,8 +326,8 @@ pub fn encrypt_backup_payload(
   passphrase: &str,
 ) -> Result<BackupEnvelope, String> {
   let clean_pass = passphrase.trim();
-  if clean_pass.len() < 4 {
-    return Err("加密口令至少需要 4 位字符".to_string());
+  if clean_pass.chars().count() < 12 {
+    return Err("加密口令至少需要 12 位字符".to_string());
   }
   let plain = serde_json::to_vec(payload).map_err(|e| format!("序列化失败: {e}"))?;
   let mut salt = [0u8; 16];
@@ -881,7 +881,7 @@ mod tests {
 
   #[test]
   fn decrypts_macos_envelope_without_version_cipher_or_created_at() {
-    let env = encrypt_backup_payload(&sample_payload(), "  pass1234  ").expect("encrypt");
+    let env = encrypt_backup_payload(&sample_payload(), "  pass1234-long  ").expect("encrypt");
     // Simulate exact macOS / TypeScript envelope JSON (no version/cipher, uses exportedAtMs)
     let macos_json = serde_json::json!({
       "format": "muse-switcher-backup-v1",
@@ -902,13 +902,13 @@ mod tests {
     });
     let mut raw = vec![0xEF, 0xBB, 0xBF];
     raw.extend_from_slice(serde_json::to_string(&macos_json).unwrap().as_bytes());
-    let decoded = decrypt_backup_envelope(&raw, "pass1234").expect("decrypt macos backup");
+    let decoded = decrypt_backup_envelope(&raw, "pass1234-long").expect("decrypt macos backup");
     assert_eq!(decoded.exported_at_ms, 1_765_000_000_000);
   }
 
   #[test]
   fn decrypts_legacy_windows_envelope_with_created_at_ms() {
-    let env = encrypt_backup_payload(&sample_payload(), "win-secret").expect("encrypt");
+    let env = encrypt_backup_payload(&sample_payload(), "win-secret-long").expect("encrypt");
     let legacy_win_json = serde_json::json!({
       "format": "muse-switcher-backup-v1",
       "version": 1,
@@ -929,7 +929,7 @@ mod tests {
       }
     });
     let raw = serde_json::to_vec(&legacy_win_json).unwrap();
-    let decoded = decrypt_backup_envelope(&raw, "win-secret").expect("decrypt legacy win backup");
+    let decoded = decrypt_backup_envelope(&raw, "win-secret-long").expect("decrypt legacy win backup");
     assert_eq!(decoded.version, 1);
   }
 

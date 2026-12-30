@@ -14,6 +14,7 @@ pub enum NativeLang {
   Ru,
   Vi,
   Id,
+  Fa,
 }
 
 impl NativeLang {
@@ -25,16 +26,17 @@ impl NativeLang {
       "ru-RU" => Self::Ru,
       "vi-VN" => Self::Vi,
       "id-ID" => Self::Id,
+      "fa-IR" => Self::Fa,
       _ => Self::ZhCn,
     }
   }
 
   /// Accepted values for `settings.native_language` (the renderer's resolved languages).
   pub fn is_valid_pref(raw: &str) -> bool {
-    matches!(raw, "zh-CN" | "zh-TW" | "en-US" | "ko-KR" | "ru-RU" | "vi-VN" | "id-ID")
+    matches!(raw, "zh-CN" | "zh-TW" | "en-US" | "ko-KR" | "ru-RU" | "vi-VN" | "id-ID" | "fa-IR")
   }
 
-  fn pick(self, zh_cn: &'static str, zh_tw: &'static str, en: &'static str, ko: &'static str, ru: &'static str, vi: &'static str, id: &'static str) -> &'static str {
+  fn pick(self, zh_cn: &'static str, zh_tw: &'static str, en: &'static str, ko: &'static str, ru: &'static str, vi: &'static str, id: &'static str, fa: &'static str) -> &'static str {
     match self {
       Self::ZhCn => zh_cn,
       Self::ZhTw => zh_tw,
@@ -43,6 +45,7 @@ impl NativeLang {
       Self::Ru => ru,
       Self::Vi => vi,
       Self::Id => id,
+      Self::Fa => fa,
     }
   }
 
@@ -55,6 +58,7 @@ impl NativeLang {
       "Показать / скрыть Muse Switcher",
       "Hiện / Ẩn Muse Switcher",
       "Tampilkan / Sembunyikan Muse Switcher",
+      "نمایش / پنهان کردن Muse Switcher",
     )
   }
 
@@ -67,6 +71,7 @@ impl NativeLang {
       "Проверить обновления…",
       "Kiểm tra cập nhật…",
       "Periksa pembaruan…",
+      "بررسی به‌روزرسانی…",
     )
   }
 
@@ -79,6 +84,7 @@ impl NativeLang {
       "Выйти из Muse Switcher",
       "Thoát Muse Switcher",
       "Keluar dari Muse Switcher",
+      "خروج از Muse Switcher",
     )
   }
 
@@ -92,6 +98,7 @@ impl NativeLang {
       "Muse ожидает подтверждения",
       "Muse đang chờ xác nhận cấp quyền",
       "Muse menunggu persetujuan",
+      "Muse منتظر تأیید است",
     );
     let body = match self {
       Self::ZhCn => format!("{alias} 需要你前往页面点击确认"),
@@ -101,6 +108,7 @@ impl NativeLang {
       Self::Ru => format!("{alias}: подтвердите действие на странице"),
       Self::Vi => format!("{alias} cần bạn mở trang để xác nhận"),
       Self::Id => format!("{alias} perlu dikonfirmasi di halaman"),
+      Self::Fa => format!("{alias} نیاز دارد در صفحه تأیید کنی"),
     };
     (title.to_string(), body)
   }
@@ -115,6 +123,7 @@ impl NativeLang {
       "Задача Muse выполнена",
       "Muse đã hoàn tất",
       "Tugas Muse selesai",
+      "کار Muse تمام شد",
     );
     let body = match self {
       Self::ZhCn => format!("{alias} 已完成当前回复"),
@@ -124,6 +133,7 @@ impl NativeLang {
       Self::Ru => format!("{alias}: ответ готов"),
       Self::Vi => format!("{alias} đã trả lời xong"),
       Self::Id => format!("{alias} selesai menjawab"),
+      Self::Fa => format!("{alias} پاسخش را تمام کرد"),
     };
     (title.to_string(), body)
   }
@@ -138,6 +148,7 @@ impl NativeLang {
         "Тестовое уведомление Muse Switcher",
         "Thông báo thử của Muse Switcher",
         "Notifikasi uji Muse Switcher",
+        "اعلان آزمایشی Muse Switcher",
       ),
       self.pick(
         "Windows 系统桌面通知已正常工作，后台任务完成或等待授权时会在这里提醒你。",
@@ -147,6 +158,7 @@ impl NativeLang {
         "Уведомления Windows работают. Здесь появится сообщение, когда фоновая задача завершится или потребует одобрения.",
         "Thông báo trên Windows đang hoạt động. Bạn sẽ được nhắc tại đây khi tác vụ nền hoàn tất hoặc cần cấp quyền.",
         "Notifikasi desktop Windows berfungsi. Anda akan diberi tahu di sini saat tugas latar belakang selesai atau membutuhkan persetujuan.",
+        "اعلان‌های ویندوز کار می‌کنند. وقتی کار پس‌زمینه‌ای تمام شود یا نیاز به تأیید داشته باشد، اینجا خبرت می‌کنیم.",
       ),
     )
   }
@@ -160,6 +172,7 @@ impl NativeLang {
       "Выберите папку синхронизации общей памяти",
       "Chọn thư mục đồng bộ bộ nhớ dùng chung",
       "Pilih folder sinkronisasi memori bersama",
+      "پوشه همگام‌سازی حافظه مشترک را انتخاب کن",
     )
   }
 
@@ -172,6 +185,7 @@ impl NativeLang {
       "Выберите папку, к которой локальный мост Muse получит доступ",
       "Chọn thư mục cho phép cầu nối máy cục bộ của Muse truy cập",
       "Pilih folder yang diizinkan untuk diakses jembatan lokal Muse",
+      "پوشه‌ای را انتخاب کن که پل محلی Muse اجازه دسترسی به آن را دارد",
     )
   }
 }
@@ -180,7 +194,7 @@ impl NativeLang {
 mod tests {
   use super::NativeLang;
 
-  const ALL: [NativeLang; 7] = [NativeLang::ZhCn, NativeLang::ZhTw, NativeLang::En, NativeLang::Ko, NativeLang::Ru, NativeLang::Vi, NativeLang::Id];
+  const ALL: [NativeLang; 8] = [NativeLang::ZhCn, NativeLang::ZhTw, NativeLang::En, NativeLang::Ko, NativeLang::Ru, NativeLang::Vi, NativeLang::Id, NativeLang::Fa];
 
   #[test]
   fn parses_renderer_languages_and_falls_back_to_simplified() {
@@ -190,11 +204,13 @@ mod tests {
     assert_eq!(NativeLang::from_pref("ru-RU"), NativeLang::Ru);
     assert_eq!(NativeLang::from_pref("vi-VN"), NativeLang::Vi);
     assert_eq!(NativeLang::from_pref("id-ID"), NativeLang::Id);
+    assert_eq!(NativeLang::from_pref("fa-IR"), NativeLang::Fa);
     assert_eq!(NativeLang::from_pref("zh-CN"), NativeLang::ZhCn);
     assert_eq!(NativeLang::from_pref(""), NativeLang::ZhCn);
     assert_eq!(NativeLang::from_pref("auto"), NativeLang::ZhCn);
     assert!(NativeLang::is_valid_pref("zh-TW"));
     assert!(NativeLang::is_valid_pref("id-ID"));
+    assert!(NativeLang::is_valid_pref("fa-IR"));
     assert!(!NativeLang::is_valid_pref("auto"));
     assert!(!NativeLang::is_valid_pref("ja-JP"));
   }

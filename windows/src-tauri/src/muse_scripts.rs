@@ -954,8 +954,9 @@ pub const RUNTIME_INIT_JS: &str = r####"  (() => {
           if (ACCOUNT_SAFETY_RE.test(s) || NETWORK_PRIVACY_RE.test(s)) return true;
           if (isButtonLabel && DESTRUCTIVE_BTN_RE.test(s)) return true;
           if (isDialogScope && MODAL_DESTRUCTIVE_RE.test(s)) return true;
-          const allowAll = window.__museAutoApproveAllPermissions === true;
-          if (!allowAll && !isButtonLabel && DESTRUCTIVE_CMD_RE.test(s)) return true;
+          // The destructive-command filter is a hard floor: the "all tools"
+          // option must never bypass it.
+          if (!isButtonLabel && DESTRUCTIVE_CMD_RE.test(s)) return true;
           const extra = window.__museAutoApproveExtraDanger || '';
           return extra ? extra.split(/[,，\n]+/).map((w) => w.trim()).filter(Boolean).some((w) => s.toLowerCase().includes(w.toLowerCase())) : false;
         };
