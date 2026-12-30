@@ -5759,8 +5759,12 @@ code {
   }
 }
 
-/* Persian RTL: technical fields stay LTR; directional layout mirrors. */
+/* Persian RTL: technical fields stay LTR; text mirrors inside panels.
+   The workspace row itself must stay LTR: the native side positions the
+   account webview assuming the sidebar is on the left, so flipping the
+   row pushed the sidebar under the webview and off the right edge. */
 .input[dir="ltr"], .textarea[dir="ltr"] { direction: ltr; text-align: left; unicode-bidi: plaintext; }
-[dir="rtl"] .sidebar { border-right: none; border-left: 1px solid var(--border); }
+[dir="rtl"] .workspace { direction: ltr; }
+[dir="rtl"] .sidebar, [dir="rtl"] .stage { direction: rtl; }
 [dir="rtl"] blockquote, [dir="rtl"] .note { border-left: none; border-right: 3px solid var(--border); }
 [dir="rtl"] ul, [dir="rtl"] ol { padding-left: 0; padding-right: 18px; }
