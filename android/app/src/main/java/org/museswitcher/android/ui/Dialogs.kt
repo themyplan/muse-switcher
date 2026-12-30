@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,15 +53,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.museswitcher.android.data.AccountRecord
 import org.museswitcher.android.data.QuickPromptRecord
 import org.museswitcher.android.data.ReleaseUpdateInfo
 import org.museswitcher.android.data.localizedFor
+import org.museswitcher.android.net.AccountProxyManager
 import org.museswitcher.android.ui.theme.AtelierDanger
 import java.util.UUID
 
@@ -261,32 +269,51 @@ fun AccountEditorSheet(
                     }
                 }
             }
-            OutlinedTextField(
-                value = proxyUrl,
-                onValueChange = { proxyUrl = it },
-                label = { Text(AppLang.tr(locale, "单账号代理（选填）", "Account Proxy (optional)", "계정별 프록시(선택 사항)", "Прокси аккаунта (необязательно)")) },
-                placeholder = { Text(AppLang.tr(locale, "http://127.0.0.1:7890 或 socks5://user:pass@host:port", "http://127.0.0.1:7890 or socks5://user:pass@host:port", "http://127.0.0.1:7890 또는 socks5://user:pass@host:port", "http://127.0.0.1:7890 или socks5://user:pass@host:port")) },
-                supportingText = {
-                    Text(
-                        AppLang.tr(
+            // Technical field: keep it LTR even in the RTL (Persian) UI so the URL,
+            // placeholder and cursor behave left-to-right.
+            val maskedProxy = AccountProxyManager.maskProxyForDisplay(proxyUrl)
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                OutlinedTextField(
+                    value = proxyUrl,
+                    onValueChange = { proxyUrl = it },
+                    visualTransformation = ProxyPasswordVisualTransformation,
+                    label = { Text(AppLang.tr(locale, "单账号代理（选填）", "Account Proxy (optional)", "계정별 프록시(선택 사항)", "Прокси аккаунта (необязательно)")) },
+                    placeholder = { Text(AppLang.tr(locale, "http://127.0.0.1:7890 或 socks5://user:pass@host:port", "http://127.0.0.1:7890 or socks5://user:pass@host:port", "http://127.0.0.1:7890 또는 socks5://user:pass@host:port", "http://127.0.0.1:7890 или socks5://user:pass@host:port")) },
+                    supportingText = {
+                        val description = AppLang.tr(
                             locale,
                             "支持 HTTP / HTTPS / SOCKS5（含账号密码），切换账号时自动切换代理；留空跟随系统网络。",
                             "Supports HTTP/HTTPS/SOCKS5 (with auth). Switches automatically when changing accounts; leave blank for system network.",
                             "HTTP/HTTPS/SOCKS5(인증 포함)를 지원합니다. 계정 전환 시 프록시도 자동으로 전환됩니다. 비워 두면 시스템 네트워크를 사용합니다.",
                             "Поддерживает HTTP/HTTPS/SOCKS5 (с авторизацией). Переключается автоматически при смене аккаунта; пусто — системная сеть.",
                         )
-                    )
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth(),
-            )
+                        // Only show the masked endpoint when it really is a credential-free
+                        // scheme://host:port (maskProxyForDisplay echoes unparseable input).
+                        Text(
+                            if (maskedProxy.contains("://") && maskedProxy != proxyUrl.trim()) {
+                                description + "\n" + AppLang.tr(
+                                    locale,
+                                    "当前端点：$maskedProxy（密码已隐藏）",
+                                    "Current endpoint: $maskedProxy (password hidden)",
+                                    "현재 엔드포인트: $maskedProxy(암호 숨김)",
+                                    "Текущая точка: $maskedProxy (пароль скрыт)",
+                                )
+                            } else {
+                                description
+                            }
+                        )
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 listOf(
-                    AppLang.tr(locale, "跟随系统", "Direct", "시스템 네트워크", "Системная сеть") to "",
+                    AppLang.tr(locale, "跟随系统", "Direct", "시스템 네트워크", "Системная сеть", fa = "مستقیم") to "",
                     "Clash 7890" to "http://127.0.0.1:7890",
                     "v2ray 10808" to "socks5://127.0.0.1:10808",
                 ).forEach { (lbl, preset) ->
@@ -297,16 +324,18 @@ fun AccountEditorSheet(
                     )
                 }
             }
-            OutlinedTextField(
-                value = cookieText,
-                onValueChange = { cookieText = it },
-                label = { Text(AppLang.tr(locale, "粘贴导入 Cookie（可选）", "Paste Cookies (optional)", "쿠키 붙여넣기(선택 사항)", "Вставить Cookie (необязательно)")) },
-                placeholder = { Text(AppLang.tr(locale, "支持 JSON / Netscape cookies.txt / Cookie Header", "JSON / Netscape cookies.txt / Cookie Header", "JSON / Netscape cookies.txt / Cookie Header", "JSON / Netscape cookies.txt / заголовок Cookie")) },
-                minLines = 3,
-                maxLines = 5,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                OutlinedTextField(
+                    value = cookieText,
+                    onValueChange = { cookieText = it },
+                    label = { Text(AppLang.tr(locale, "粘贴导入 Cookie（可选）", "Paste Cookies (optional)", "쿠키 붙여넣기(선택 사항)", "Вставить Cookie (необязательно)")) },
+                    placeholder = { Text(AppLang.tr(locale, "支持 JSON / Netscape cookies.txt / Cookie Header", "JSON / Netscape cookies.txt / Cookie Header", "JSON / Netscape cookies.txt / Cookie Header", "JSON / Netscape cookies.txt / заголовок Cookie")) },
+                    minLines = 3,
+                    maxLines = 5,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxWidth(),
@@ -748,6 +777,46 @@ private fun ReleaseNotesCard(notes: String) {
     }
 }
 
+
+/**
+ * Masks only the password part of a proxy URL for display, replacing each password character
+ * with a bullet of the same length so cursor/selection offsets stay identical and editing is
+ * unaffected. Handles scheme://user:pass@host:port and the host:port:user:pass shorthand.
+ * The stored value is untouched; [AccountProxyManager.maskProxyForDisplay] is used separately
+ * for the credential-free endpoint shown in the helper text.
+ */
+internal object ProxyPasswordVisualTransformation : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val raw = text.text
+        val range = passwordRange(raw)
+        if (range == null || range.isEmpty()) {
+            return TransformedText(text, OffsetMapping.Identity)
+        }
+        val masked = raw.replaceRange(range, "•".repeat(range.last - range.first + 1))
+        return TransformedText(AnnotatedString(masked), OffsetMapping.Identity)
+    }
+
+    private fun passwordRange(raw: String): IntRange? {
+        val schemeEnd = raw.indexOf("://")
+        if (schemeEnd >= 0) {
+            val authorityStart = schemeEnd + 3
+            val authorityEnd = raw.indexOf('/', authorityStart).let { if (it < 0) raw.length else it }
+            val at = raw.lastIndexOf('@', authorityEnd - 1)
+            if (at <= authorityStart) return null
+            val colon = raw.indexOf(':', authorityStart)
+            if (colon < 0 || colon >= at) return null
+            return (colon + 1) until at
+        }
+        // Shorthand host:port:user:pass (same shape AccountProxyManager accepts).
+        val parts = raw.split(":")
+        if (parts.size == 4 && parts[1].toIntOrNull() in 1..65535 && parts[3].isNotEmpty()) {
+            val start = raw.length - parts[3].length
+            return start until raw.length
+        }
+        return null
+    }
+}
+
 @Composable
 fun PassphraseDialog(
     title: String,
@@ -756,8 +825,15 @@ fun PassphraseDialog(
     locale: UiLocale,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
+    minLength: Int? = null,
 ) {
     var pass by remember { mutableStateOf("") }
+    // Creating a backup (export) requires a stronger passphrase than opening one (import),
+    // so old backups with a short passphrase can still be restored. Call sites that do not
+    // pass minLength yet are recognised by their (localized) export confirm label.
+    val effectiveMinLength = minLength ?: if (
+        confirmLabel in setOf("加密导出", "加密匯出", "Export", "내보내기", "Экспорт", "Ekspor terenkripsi", "خروجی گرفتن")
+    ) 12 else 4
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surface,
@@ -770,20 +846,30 @@ fun PassphraseDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                OutlinedTextField(
-                    value = pass,
-                    onValueChange = { pass = it },
-                    label = { Text(AppLang.tr(locale, "备份加密口令（至少 4 位）", "Backup Passphrase (min 4 chars)", "백업 암호(최소 4자)", "Пароль бэкапа (мин. 4 символа)")) },
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    OutlinedTextField(
+                        value = pass,
+                        onValueChange = { pass = it },
+                        label = {
+                            Text(
+                                if (effectiveMinLength >= 12) {
+                                    AppLang.tr(locale, "备份加密口令（至少 12 位）", "Backup Passphrase (min 12 chars)", "백업 암호(최소 12자)", "Пароль бэкапа (мин. 12 символов)")
+                                } else {
+                                    AppLang.tr(locale, "备份加密口令（至少 4 位）", "Backup Passphrase (min 4 chars)", "백업 암호(최소 4자)", "Пароль бэкапа (мин. 4 символа)")
+                                }
+                            )
+                        },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         },
         confirmButton = {
             Button(
-                enabled = pass.trim().length >= 4,
+                enabled = pass.trim().length >= effectiveMinLength,
                 shape = RoundedCornerShape(10.dp),
                 onClick = { onConfirm(pass.trim()) },
             ) {

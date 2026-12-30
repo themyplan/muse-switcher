@@ -251,7 +251,7 @@ data class WebDavConfig(
 @Serializable
 data class AppSettings(
     val autoApproveEnabled: Boolean = false,
-    val autoApprovePreferAlways: Boolean = true,
+    val autoApprovePreferAlways: Boolean = false,
     val autoApproveAllTools: Boolean = false,
     val maxWarmWebViews: Int = 4,
     val desktopUserAgent: Boolean = false,
@@ -259,7 +259,7 @@ data class AppSettings(
     val darkMode: String = "system", // "system" | "light" | "dark"
     val language: String = "system", // "system" | "zh-CN" | "zh-TW" | "en-US" | "ko-KR" | "ru-RU" | "id-ID"
     val notificationsEnabled: Boolean = true,
-    val autoCheckUpdates: Boolean = true,
+    val autoCheckUpdates: Boolean = false,
     val quickPrompts: List<QuickPromptRecord> = DEFAULT_QUICK_PROMPTS,
     val webDav: WebDavConfig = WebDavConfig(),
 )

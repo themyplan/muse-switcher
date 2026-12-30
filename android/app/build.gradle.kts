@@ -1,4 +1,5 @@
 import java.io.File
+import org.gradle.api.GradleException
 
 plugins {
     id("com.android.application")
@@ -9,6 +10,18 @@ plugins {
 
 val appVersionName: String = providers.gradleProperty("appVersionName").orElse("1.0.0").get()
 val appVersionCode: Int = providers.gradleProperty("appVersionCode").map { it.toInt() }.orElse(1).get()
+
+// True when the invoked tasks would produce/install a release artifact
+// (assembleRelease, bundleRelease, packageRelease, installRelease, or the
+// aggregate build/assemble/bundle tasks). Used to fail release builds without
+// a real keystore instead of silently signing them with the debug key, while
+// leaving assembleDebug, lint and unit tests untouched.
+val releaseTaskRequested: Boolean = gradle.startParameter.taskNames.any { raw ->
+    val task = raw.substringAfterLast(':').lowercase()
+    task == "build" || task == "assemble" || task == "bundle" ||
+        (task.contains("release") &&
+            listOf("assemble", "bundle", "package", "install", "sign", "publish").any { task.contains(it) })
+}
 
 android {
     namespace = "org.museswitcher.android"
@@ -24,7 +37,19 @@ android {
     }
 
     val keystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
-    val hasReleaseSigning = !keystorePath.isNullOrBlank() && File(keystorePath).exists()
+    val hasReleaseSigning = !keystorePath.isNullOrBlank() && File(keystorePath).exists() &&
+        !System.getenv("ANDROID_KEYSTORE_PASSWORD").isNullOrBlank() &&
+        !System.getenv("ANDROID_KEY_ALIAS").isNullOrBlank() &&
+        !System.getenv("ANDROID_KEY_PASSWORD").isNullOrBlank()
+
+    val allowDebugSignedRelease = System.getenv("ALLOW_DEBUG_SIGNED_RELEASE") == "true"
+    if (!hasReleaseSigning && !allowDebugSignedRelease && releaseTaskRequested) {
+        throw GradleException(
+            "Release build requires a real signing keystore: set ANDROID_KEYSTORE_PATH " +
+                "(to an existing file), ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and " +
+                "ANDROID_KEY_PASSWORD. Refusing to sign a release build with the debug key."
+        )
+    }
 
     signingConfigs {
         if (hasReleaseSigning) {
@@ -45,10 +70,16 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = if (hasReleaseSigning) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            // Never fall back to the debug signing config for release. When no
+            // keystore is configured the release build type stays unsigned and
+            // any release task fails above with a clear error; debug builds
+            // are unaffected.
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            } else if (allowDebugSignedRelease) {
+                // Explicit opt-in only (personal fork CI without a keystore);
+                // never a silent fallback.
+                signingConfig = signingConfigs.getByName("debug")
             }
         }
         debug {

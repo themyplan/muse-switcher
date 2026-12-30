@@ -44,14 +44,20 @@ object AppLang {
         return locale.country.uppercase(Locale.ROOT) in setOf("TW", "HK", "MO")
     }
 
-    fun tr(locale: UiLocale, zh: String, en: String, ko: String, ru: String): String = when (locale) {
+    /**
+     * [fa] is an explicit Persian override for the rare call site whose Simplified source string
+     * is shared with a different meaning elsewhere (e.g. 跟随系统 is «مستقیم» for the proxy chip
+     * but «سیستم» for the language/theme pickers), which the zh-keyed table cannot distinguish.
+     * Other locales are unaffected.
+     */
+    fun tr(locale: UiLocale, zh: String, en: String, ko: String, ru: String, fa: String? = null): String = when (locale) {
         UiLocale.CHINESE -> zh
         UiLocale.TRADITIONAL_CHINESE -> ZhTw.convert(zh)
         UiLocale.ENGLISH -> en
         UiLocale.KOREAN -> ko
         UiLocale.RUSSIAN -> ru
         UiLocale.INDONESIAN -> Indonesian.translate(zh, en)
-        UiLocale.PERSIAN -> Persian.translate(zh, en)
+        UiLocale.PERSIAN -> fa ?: Persian.translate(zh, en)
     }
 
     /** Simplified or Traditional Chinese UI. */

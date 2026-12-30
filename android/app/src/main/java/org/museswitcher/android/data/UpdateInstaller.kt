@@ -5,9 +5,6 @@ import org.museswitcher.android.ui.UiLocale
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
-import android.provider.Settings
-import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -20,9 +17,14 @@ import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 
 /**
- * In-app APK updater with per-hop trusted host validation, mandatory SHA-256 verification
- * (preferring GitHub Releases' native `asset.digest` field with `.sha256` fallback),
- * and FileProvider system package installer launch.
+ * Update checker/downloader with per-hop trusted host validation and mandatory
+ * SHA-256 verification (preferring GitHub Releases' native `asset.digest` field
+ * with `.sha256` fallback).
+ *
+ * The app deliberately does NOT declare REQUEST_INSTALL_PACKAGES, so it cannot
+ * install APKs itself. [launchApkInstaller] therefore opens the project's
+ * GitHub Releases page in the browser, where the user downloads and installs
+ * the update manually (the browser holds its own install permission).
  */
 object UpdateInstaller {
     private const val MAX_REDIRECTS = 5
@@ -31,9 +33,14 @@ object UpdateInstaller {
     private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
 
     enum class InstallOutcome {
+        /** Kept for compatibility; in-app installation is disabled. */
         INSTALLER_LAUNCHED,
         PERMISSION_REQUIRED,
+        /** Browser opened on the releases page for manual download/install. */
+        RELEASE_PAGE_OPENED,
     }
+
+    private const val RELEASES_URL = "https://github.com/themyplan/muse-switcher/releases"
 
     private val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
@@ -165,30 +172,33 @@ object UpdateInstaller {
         }
     }
 
+    /**
+     * Kept under its old name for call-site compatibility. Without
+     * REQUEST_INSTALL_PACKAGES there is no "install unknown apps" toggle to
+     * grant this app, so this now returns a browser intent for the releases
+     * page instead of the (dead-end) unknown-sources settings screen.
+     */
+    @Suppress("UNUSED_PARAMETER")
     fun createUnknownSourcesIntent(context: Context): Intent = Intent(
-        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-        Uri.parse("package:${context.packageName}"),
-    )
+        Intent.ACTION_VIEW,
+        Uri.parse(RELEASES_URL),
+    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     /**
-     * Launches the Android package installer for a verified APK, or signals that
-     * the caller should request "Install unknown apps" permission first.
+     * In-app installation is disabled (no REQUEST_INSTALL_PACKAGES). Opens the
+     * releases page in the browser so the user can download and install the
+     * update manually; [apkFile] (the already SHA-256-verified download) is
+     * not installed by this app. Never throws: if no browser can be opened it
+     * reports [InstallOutcome.PERMISSION_REQUIRED] so the caller can fall back
+     * to [createUnknownSourcesIntent] / its own messaging.
      */
+    @Suppress("UNUSED_PARAMETER")
     fun launchApkInstaller(context: Context, apkFile: File): InstallOutcome {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
-            return InstallOutcome.PERMISSION_REQUIRED
+        return try {
+            context.startActivity(createUnknownSourcesIntent(context))
+            InstallOutcome.RELEASE_PAGE_OPENED
+        } catch (_: Exception) {
+            InstallOutcome.PERMISSION_REQUIRED
         }
-        val contentUri = FileProvider.getUriForFile(
-            context,
-            "${context.packageName}.fileprovider",
-            apkFile,
-        )
-        val installIntent = Intent(Intent.ACTION_VIEW).apply {
-            setDataAndType(contentUri, "application/vnd.android.package-archive")
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        context.startActivity(installIntent)
-        return InstallOutcome.INSTALLER_LAUNCHED
     }
 }

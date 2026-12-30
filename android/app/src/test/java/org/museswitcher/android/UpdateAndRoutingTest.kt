@@ -106,8 +106,8 @@ class UpdateAndRoutingTest {
             QuickPromptRecord(id = "p1", label = "Summary", content = "Summarize this"),
         )
         val payload = BackupPayload(quickPrompts = prompts)
-        val json = BackupCrypto.encryptToJson(payload, "secret-1234")
-        val decoded = BackupCrypto.decryptEnvelopeBytes(json.toByteArray(Charsets.UTF_8), "secret-1234")
+        val json = BackupCrypto.encryptToJson(payload, "secret-1234-long")
+        val decoded = BackupCrypto.decryptEnvelopeBytes(json.toByteArray(Charsets.UTF_8), "secret-1234-long")
         assertEquals(1, decoded.quickPrompts.size)
         assertEquals("Summary", decoded.quickPrompts[0].label)
         assertEquals("Summarize this", decoded.quickPrompts[0].content)

@@ -30,7 +30,7 @@ object BackupCrypto {
 
     fun encryptPayload(payload: BackupPayload, passphrase: String, locale: UiLocale = AppLang.resolve("system")): BackupEnvelope {
         val cleanPass = passphrase.trim()
-        require(cleanPass.length >= 4) { AppLang.tr(locale, "加密口令至少需要 4 位字符", "Encryption passphrase must contain at least 4 characters", "암호화 암호는 최소 4자여야 합니다", "Пароль шифрования должен содержать минимум 4 символа") }
+        require(cleanPass.length >= 12) { AppLang.tr(locale, "加密口令至少需要 12 位字符", "Encryption passphrase must contain at least 12 characters", "암호화 암호는 최소 12자여야 합니다", "Пароль шифрования должен содержать минимум 12 символов") }
 
         val plainBytes = MuseJson.encodeToString(BackupPayload.serializer(), payload)
             .toByteArray(Charsets.UTF_8)

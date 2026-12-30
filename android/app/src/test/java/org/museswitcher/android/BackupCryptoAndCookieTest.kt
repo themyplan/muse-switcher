@@ -70,11 +70,11 @@ class BackupCryptoAndCookieTest {
     @Test
     fun backupCryptoRejectsExcessiveIterations() {
         val payload = BackupPayload(accounts = emptyList())
-        val json = BackupCrypto.encryptToJson(payload, "pass1234")
+        val json = BackupCrypto.encryptToJson(payload, "pass1234-long")
             .replace("\"iterations\":150000", "\"iterations\":5000000")
         var rejected = false
         try {
-            BackupCrypto.decryptEnvelopeBytes(json.toByteArray(Charsets.UTF_8), "pass1234")
+            BackupCrypto.decryptEnvelopeBytes(json.toByteArray(Charsets.UTF_8), "pass1234-long")
         } catch (_: IllegalArgumentException) {
             rejected = true
         }

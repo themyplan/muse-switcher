@@ -610,8 +610,19 @@ class ProfileWebViewPool(
         popup.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                 val req = request ?: return false
-                if (!req.isForMainFrame) return false
                 val uri = req.url ?: return false
+                val scheme = uri.scheme?.lowercase() ?: ""
+                if (!req.isForMainFrame) {
+                    // Block intent:/tel:/custom schemes in subframes too;
+                    // about:/data:/blob: stay allowed for embedded widgets.
+                    return scheme != "http" && scheme != "https" &&
+                        scheme != "about" && scheme != "data" && scheme != "blob"
+                }
+                // OAuth popup: only web navigations. Block intent://, tel:,
+                // mailto: and any other custom scheme from escaping the popup.
+                if (scheme != "http" && scheme != "https" && scheme != "about") {
+                    return true
+                }
                 val host = uri.host?.lowercase() ?: ""
                 val path = uri.path?.lowercase() ?: ""
                 val isMuseSpaceOrApp = uri.scheme == "https" &&

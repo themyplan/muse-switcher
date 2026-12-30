@@ -483,7 +483,7 @@ fun MainScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                     ) {
                                         Text(
-                                            text = "↓ ${downloadProgress.fileName}",
+                                            text = "↓ \u2066${downloadProgress.fileName}\u2069",
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.onSurface,
@@ -499,7 +499,9 @@ fun MainScreen(
                                             formatCompactSize(downloadProgress.receivedBytes)
                                         }
                                         Text(
-                                            text = progressLabel,
+                                            // LRI/PDI isolate: "42% · 1.2 MB / 3.4 MB" must
+                                            // stay left-to-right inside the RTL UI.
+                                            text = "\u2066$progressLabel\u2069",
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.primary,
                                             fontWeight = FontWeight.Medium,

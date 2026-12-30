@@ -60,8 +60,8 @@ object WebDavSync {
         val base = cfg.url.trim().trimEnd('/')
         require(base.isNotEmpty()) { AppLang.tr(locale, "请先填写 WebDAV 服务器地址", "Enter the WebDAV server URL first", "먼저 WebDAV 서버 URL을 입력하세요", "Сначала введите URL сервера WebDAV") }
         val parsed = base.toHttpUrlOrNull() ?: throw IllegalArgumentException(AppLang.tr(locale, "WebDAV 地址格式无效", "Invalid WebDAV URL", "WebDAV URL 형식이 올바르지 않습니다", "Некорректный URL WebDAV"))
-        require(parsed.scheme == "https" || (parsed.scheme == "http" && isLocalOrLanHost(parsed.host))) {
-            AppLang.tr(locale, "仅支持 HTTPS WebDAV（或本机/局域网 HTTP）", "Only HTTPS WebDAV (or local/LAN HTTP) is supported", "HTTPS WebDAV(또는 로컬/내부 네트워크 HTTP)만 지원합니다", "Поддерживается только HTTPS WebDAV (или локальный/LAN HTTP)")
+        require(parsed.scheme == "https" || (parsed.scheme == "http" && isLoopbackHost(parsed.host))) {
+            AppLang.tr(locale, "仅支持 HTTPS WebDAV（或本机 localhost HTTP）", "Only HTTPS WebDAV (or localhost HTTP) is supported", "HTTPS WebDAV(또는 localhost HTTP)만 지원합니다", "Поддерживается только HTTPS WebDAV (или localhost HTTP)")
         }
         val rawName = cfg.filename.trim().ifEmpty { "muse-switcher-sync.musebackup" }
         require(
@@ -81,16 +81,15 @@ object WebDavSync {
             .build()
     }
 
-    private fun isLocalOrLanHost(host: String): Boolean {
+    /**
+     * Cleartext HTTP is allowed only for loopback, matching
+     * `network_security_config.xml` exactly (localhost / 127.0.0.1).
+     * LAN/private-range hosts (192.168.x.x, 10.x.x.x, *.local, ...) must use
+     * HTTPS, so WebDAV credentials are never sent in cleartext over a network.
+     */
+    private fun isLoopbackHost(host: String): Boolean {
         val h = host.trim('[', ']').lowercase()
-        if (h == "localhost" || h == "::1" || h.endsWith(".local")) return true
-        val parts = h.split('.')
-        if (parts.size != 4) return false
-        val octets = parts.map { it.toIntOrNull() ?: return false }
-        if (octets.any { it !in 0..255 }) return false
-        if (octets.joinToString(".") != h) return false
-        val (a, b) = octets[0] to octets[1]
-        return a == 127 || a == 10 || (a == 192 && b == 168) || (a == 172 && b in 16..31) || (a == 100 && b in 64..127)
+        return h == "localhost" || h == "127.0.0.1"
     }
 
     private fun authHeader(cfg: WebDavConfig): String? {
@@ -101,8 +100,8 @@ object WebDavSync {
     suspend fun testConnection(cfg: WebDavConfig, locale: UiLocale = AppLang.resolve("system")): String = withContext(Dispatchers.IO) {
         val rawBase = cfg.url.trim()
         val initial = rawBase.toHttpUrlOrNull() ?: throw IllegalArgumentException(AppLang.tr(locale, "WebDAV 地址格式无效", "Invalid WebDAV URL", "WebDAV URL 형식이 올바르지 않습니다", "Некорректный URL WebDAV"))
-        require(initial.scheme == "https" || (initial.scheme == "http" && isLocalOrLanHost(initial.host))) {
-            AppLang.tr(locale, "仅支持 HTTPS WebDAV（或本机/局域网 HTTP）", "Only HTTPS WebDAV (or local/LAN HTTP) is supported", "HTTPS WebDAV(또는 로컬/내부 네트워크 HTTP)만 지원합니다", "Поддерживается только HTTPS WebDAV (или локальный/LAN HTTP)")
+        require(initial.scheme == "https" || (initial.scheme == "http" && isLoopbackHost(initial.host))) {
+            AppLang.tr(locale, "仅支持 HTTPS WebDAV（或本机 localhost HTTP）", "Only HTTPS WebDAV (or localhost HTTP) is supported", "HTTPS WebDAV(또는 localhost HTTP)만 지원합니다", "Поддерживается только HTTPS WebDAV (или localhost HTTP)")
         }
         val builder = initial.newBuilder().query(null).fragment(null)
         if (initial.pathSegments.lastOrNull()?.isNotEmpty() == true) {
@@ -193,7 +192,7 @@ object WebDavSync {
 
     suspend fun fetchLatestRelease(currentVersion: String, locale: UiLocale = AppLang.resolve("system")): ReleaseUpdateInfo = withContext(Dispatchers.IO) {
         val req = Request.Builder()
-            .url("https://api.github.com/repos/lucaisgrowing/muse-switcher/releases/latest")
+            .url("https://api.github.com/repos/themyplan/muse-switcher/releases/latest")
             .header("Accept", "application/vnd.github+json")
             .header("User-Agent", "MuseSwitcherAndroid/$currentVersion")
             .build()
@@ -219,7 +218,7 @@ object WebDavSync {
             val safeHtmlUrl = if (isTrustedUrl(dto.htmlUrl)) {
                 dto.htmlUrl
             } else {
-                "https://github.com/lucaisgrowing/muse-switcher/releases"
+                "https://github.com/themyplan/muse-switcher/releases"
             }
             ReleaseUpdateInfo(
                 tagName = dto.tagName,
@@ -251,8 +250,8 @@ object WebDavSync {
         if (!TRUSTED_RELEASE_HOSTS.contains(host)) return false
         val p = u.encodedPath
         return when (host) {
-            "github.com" -> p == "/lucaisgrowing/muse-switcher" || p.startsWith("/lucaisgrowing/muse-switcher/")
-            "api.github.com" -> p.startsWith("/repos/lucaisgrowing/muse-switcher/")
+            "github.com" -> p == "/themyplan/muse-switcher" || p.startsWith("/themyplan/muse-switcher/")
+            "api.github.com" -> p.startsWith("/repos/themyplan/muse-switcher/")
             else -> true
         }
     }
@@ -262,7 +261,7 @@ object WebDavSync {
         if (u.scheme != "https") return false
         val host = u.host.lowercase()
         return when (host) {
-            "github.com" -> u.encodedPath.startsWith("/lucaisgrowing/muse-switcher/releases/download/")
+            "github.com" -> u.encodedPath.startsWith("/themyplan/muse-switcher/releases/download/")
             "objects.githubusercontent.com", "release-assets.githubusercontent.com" -> true
             else -> false
         }

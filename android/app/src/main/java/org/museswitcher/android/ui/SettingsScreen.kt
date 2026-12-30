@@ -50,6 +50,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,8 +60,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import org.museswitcher.android.BuildConfig
 import org.museswitcher.android.data.AppSettings
@@ -295,55 +299,62 @@ fun SettingsScreen(
                     fontWeight = FontWeight.SemiBold,
                 )
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = davUrl,
-                    onValueChange = { davUrl = it },
-                    label = { Text(AppLang.tr(locale, "服务器地址", "Server URL", "서버 URL", "URL сервера")) },
-                    placeholder = { Text("https://dav.example.com/dav/muse/") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Technical fields stay LTR even in the RTL (Persian) UI.
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     OutlinedTextField(
-                        value = davUser,
-                        onValueChange = { davUser = it },
-                        label = { Text(AppLang.tr(locale, "用户名", "Username", "사용자 이름", "Логин")) },
+                        value = davUrl,
+                        onValueChange = { davUrl = it },
+                        label = { Text(AppLang.tr(locale, "服务器地址", "Server URL", "서버 URL", "URL сервера")) },
+                        placeholder = { Text("https://dav.example.com/dav/muse/") },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f),
-                    )
-                    OutlinedTextField(
-                        value = davPass,
-                        onValueChange = { davPass = it },
-                        label = { Text(AppLang.tr(locale, "应用密码", "App Password", "앱 암호", "Пароль приложения")) },
-                        visualTransformation = PasswordVisualTransformation(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = syncPassphrase,
-                    onValueChange = { syncPassphrase = it },
-                    label = {
-                        Text(
-                            AppLang.tr(
-                                locale,
-                                "同步加密口令（至少 4 位，与电脑端一致）",
-                                "Sync Passphrase (min 4 chars, same as Desktop)",
-                                "동기화 암호(최소 4자, 데스크톱과 동일)",
-                                "Пароль синхронизации (мин. 4 символа, как на ПК)",
-                            )
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = davUser,
+                            onValueChange = { davUser = it },
+                            label = { Text(AppLang.tr(locale, "用户名", "Username", "사용자 이름", "Логин")) },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f),
                         )
-                    },
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                        OutlinedTextField(
+                            value = davPass,
+                            onValueChange = { davPass = it },
+                            label = { Text(AppLang.tr(locale, "应用密码", "App Password", "앱 암호", "Пароль приложения")) },
+                            visualTransformation = PasswordVisualTransformation(),
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    OutlinedTextField(
+                        value = syncPassphrase,
+                        onValueChange = { syncPassphrase = it },
+                        label = {
+                            Text(
+                                AppLang.tr(
+                                    locale,
+                                    "同步加密口令（上传至少 12 位，与电脑端一致）",
+                                    "Sync Passphrase (min 12 chars to upload, same as Desktop)",
+                                    "동기화 암호(업로드 시 최소 12자, 데스크톱과 동일)",
+                                    "Пароль синхронизации (мин. 12 символов для загрузки, как на ПК)",
+                                )
+                            )
+                        },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(
@@ -370,7 +381,9 @@ fun SettingsScreen(
                         Text(AppLang.tr(locale, "拉取同步", "Pull", "다운로드", "Скачать"))
                     }
                     OutlinedButton(
-                        enabled = busyText == null && syncPassphrase.trim().length >= 4 && davUrl.isNotBlank(),
+                        // Uploading creates a new encrypted backup: require >=12.
+                        // Pull (above) stays >=4 so older backups still restore.
+                        enabled = busyText == null && syncPassphrase.trim().length >= 12 && davUrl.isNotBlank(),
                         onClick = {
                             val d = currentDav()
                             onUpdateSettings(settings.copy(webDav = d))
@@ -396,7 +409,7 @@ fun SettingsScreen(
                 Spacer(Modifier.height(8.dp))
                 PillSelectorRow(
                     options = listOf(
-                        "system" to AppLang.tr(locale, "跟随系统", "System", "시스템", "Авто"),
+                        "system" to AppLang.tr(locale, "跟随系统", "System", "시스템", "Авто", fa = "سیستم"),
                         "zh-CN" to "简体中文",
                         "zh-TW" to "繁體中文",
                         "en-US" to "English",
@@ -405,6 +418,7 @@ fun SettingsScreen(
                         "id-ID" to "Bahasa Indonesia",
                         "fa-IR" to "فارسی",
                     ),
+                    maxItemsInEachRow = 3,
                     selectedKey = settings.language,
                     onSelect = { onUpdateSettings(settings.copy(language = it)) },
                 )
@@ -414,7 +428,7 @@ fun SettingsScreen(
                 Spacer(Modifier.height(8.dp))
                 PillSelectorRow(
                     options = listOf(
-                        "system" to AppLang.tr(locale, "跟随系统", "System", "시스템", "Системная"),
+                        "system" to AppLang.tr(locale, "跟随系统", "System", "시스템", "Системная", fa = "سیستم"),
                         "light" to AppLang.tr(locale, "浅色纸白", "Light", "밝게", "Светлая"),
                         "dark" to AppLang.tr(locale, "深色护眼", "Dark", "어둡게", "Тёмная"),
                     ),
@@ -700,6 +714,7 @@ private fun PillSelectorRow(
     options: List<Pair<String, String>>,
     selectedKey: String,
     onSelect: (String) -> Unit,
+    maxItemsInEachRow: Int = 4,
 ) {
     FlowRow(
         modifier = Modifier
@@ -709,7 +724,7 @@ private fun PillSelectorRow(
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
-        maxItemsInEachRow = 4,
+        maxItemsInEachRow = maxItemsInEachRow,
     ) {
         options.forEach { (key, label) ->
             val selected = key == selectedKey
@@ -731,6 +746,8 @@ private fun PillSelectorRow(
             ) {
                 Text(
                     text = label,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,

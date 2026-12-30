@@ -110,7 +110,6 @@
     const btns = Array.from(document.querySelectorAll('button, [role="button"]')).filter((b) => !isBtnDisabled(b) && isVisible(b));
     const tail = btns.slice(-80);
     const preferAlways = window.__museAutoApprovePreferAlways === true;
-    const allowAll = window.__museAutoApproveAllTools === true;
     const DESTRUCTIVE_CMD_RE = /\brm\s+-[a-z]*r[a-z]*f|\bdrop\s+(?:table|database)\b|\btruncate\s+table\b|\bmkfs\b|清空全部|永久删除|删除所有|重置密码|修改密码/i;
 
     for (let i = tail.length - 1; i >= 0; i--) {
@@ -127,7 +126,6 @@
       let depth = 0;
       let matchedText = "";
       let siblingBtns = [];
-      let isDialogScope = false;
       while (container && depth < 8 && container !== document.body) {
         const sBtns = Array.from(container.querySelectorAll('button, [role="button"]')).filter((b) => !isBtnDisabled(b) && isVisible(b));
         if (sBtns.length <= 12 && sBtns.some((b) => REJECT_BTN_RE.test(getBtnLabel(b)))) {
@@ -135,9 +133,6 @@
           if (cText.length >= 10 && cText.length <= 4500 && PROMPT_RE.test(cText)) {
             matchedText = cText;
             siblingBtns = sBtns;
-            isDialogScope = Boolean(
-              container.closest && container.closest('[role="dialog"], [role="alertdialog"], [aria-modal="true"], dialog, [class*="confirm" i], [class*="modal" i]')
-            );
             break;
           }
         }
@@ -148,9 +143,9 @@
       const hasStrongRej = siblingBtns.some((b) => STRONG_REJECT_RE.test(getBtnLabel(b)));
       if (isWeak && !hasStrongRej) continue;
       if (ACCOUNT_SAFETY_RE.test(matchedText)) continue;
-      if (BASE_DANGER_RE.test(txt)) continue;
-      if ((isDialogScope || isWeak) && MODAL_DESTRUCTIVE_RE.test(matchedText)) continue;
-      if (!allowAll && DESTRUCTIVE_CMD_RE.test(matchedText)) continue;
+      if (BASE_DANGER_RE.test(txt) || BASE_DANGER_RE.test(matchedText)) continue;
+      if (MODAL_DESTRUCTIVE_RE.test(matchedText)) continue;
+      if (DESTRUCTIVE_CMD_RE.test(matchedText)) continue;
 
       const alwaysBtn = siblingBtns.find((b) => ALWAYS_BTN_RE.test(getBtnLabel(b)));
       const onceBtn = siblingBtns.find((b) => ONCE_BTN_RE.test(getBtnLabel(b)));

@@ -437,6 +437,12 @@ private class LocalLoopbackProxyRelay(private val upstream: ParsedProxySpec) {
                 val sslFactory = SSLSocketFactory.getDefault() as SSLSocketFactory
                 val ssl = sslFactory.createSocket(raw, upstream.host, upstream.port, true) as SSLSocket
                 ssl.soTimeout = 15_000
+                // Raw SSLSockets do not verify the peer hostname by default;
+                // require HTTPS endpoint identification (certificate must be
+                // valid for upstream.host) before sending proxy credentials.
+                ssl.sslParameters = ssl.sslParameters.apply {
+                    endpointIdentificationAlgorithm = "HTTPS"
+                }
                 ssl.startHandshake()
                 return ssl
             }
