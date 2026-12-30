@@ -7,7 +7,7 @@ const LANG_STORAGE_KEY = "muse_switcher_language_v1";
 export function loadLanguagePref(): LanguageMode {
   try {
     const raw = localStorage.getItem(LANG_STORAGE_KEY);
-    if (raw === "zh-CN" || raw === "zh-TW" || raw === "en-US" || raw === "ko-KR" || raw === "ru-RU" || raw === "vi-VN" || raw === "id-ID" || raw === "auto") return raw;
+    if (raw === "zh-CN" || raw === "zh-TW" || raw === "en-US" || raw === "ko-KR" || raw === "ru-RU" || raw === "vi-VN" || raw === "id-ID" || raw === "fa-IR" || raw === "auto") return raw;
   } catch {
     // ignore
   }
@@ -24,7 +24,7 @@ export function saveLanguagePref(mode: LanguageMode): void {
 
 export function resolveLang(pref?: LanguageMode): ResolvedLang {
   const mode = pref ?? loadLanguagePref();
-  if (mode === "zh-CN" || mode === "zh-TW" || mode === "en-US" || mode === "ko-KR" || mode === "ru-RU" || mode === "vi-VN" || mode === "id-ID") return mode;
+  if (mode === "zh-CN" || mode === "zh-TW" || mode === "en-US" || mode === "ko-KR" || mode === "ru-RU" || mode === "vi-VN" || mode === "id-ID" || mode === "fa-IR") return mode;
   const nav = (typeof navigator !== "undefined" ? navigator.language : "zh-CN") || "zh-CN";
   const lower = nav.toLowerCase();
   // Traditional Chinese regions and scripts: zh-TW, zh-HK, zh-MO, zh-Hant(-*)
@@ -34,6 +34,7 @@ export function resolveLang(pref?: LanguageMode): ResolvedLang {
   if (lower.startsWith("ru")) return "ru-RU";
   if (lower.startsWith("vi")) return "vi-VN";
   if (lower.startsWith("id")) return "id-ID";
+  if (lower.startsWith("fa")) return "fa-IR";
   return "en-US";
 }
 
@@ -534,6 +535,74 @@ const DICT = {
       "Belum ada kapabilitas bersama. Klik '1. Kirim Prompt Audit', tunggu Muse menjawab, lalu klik '2. Impor Balasan Terbaru'.",
     capDelete: "Hapus",
     capSyncedTag: "Tersinkron",
+  },
+  "fa-IR": {
+    navAccounts: "فضای کاری",
+    navGroups: "چت گروهی",
+    navSkills: "مهارت‌ها و افزونه‌ها",
+    addAccount: "افزودن حساب",
+    newGroup: "گروه جدید",
+    newSkill: "مهارت جدید",
+    installPlugin: "نصب افزونه",
+    backWorkspace: "بازگشت به فضای کاری",
+    pendingApprovalCount: "در انتظار",
+    updating: "در حال به‌روزرسانی",
+    updatePrefix: "به‌روزرسانی",
+    miniModeTitle: "پنجره کوچک همراه (⌘M)",
+    miniExpand: "بازگرداندن پنجره کامل",
+    tasksTitle: "تابلوی کارهای زمان‌بندی‌شده",
+    tasksEmpty: "هیچ کار زمان‌بندی‌شده یا تکراری در حساب‌های آماده پیدا نشد. حسابی با کار زمان‌بندی‌شده باز کن و دوباره اسکن کن.",
+    tasksRefresh: "اسکن دوباره",
+    tasksOpenAccount: "باز کردن",
+    cmdPlaceholder: "جستجوی حساب، دستور یا پرامپت… (Esc برای بستن)",
+    cmdTitle: "پالت دستورها",
+    cmdEmpty: "حساب یا دستور هم‌خوانی نیست",
+    cmdSectionAccounts: "تعویض حساب",
+    cmdSectionActions: "کارهای سریع",
+    cmdSectionPrompts: "پرامپت‌های سریع",
+    cmdMiniToggle: "روشن/خاموش کردن پنجره کوچک همراه",
+    cmdTasksOpen: "باز کردن تابلوی کارهای زمان‌بندی‌شده",
+    cmdBestQuota: "رفتن به حساب با بیشترین سهمیه",
+    cmdHandoff: "ادامه گفتگو در بهترین حساب",
+    cmdRelay: "باز کردن جفت‌سازی رله موبایل",
+    cmdTheme: "تعویض تم روشن / تیره",
+    cmdLang: "تعویض زبان رابط (ZH / TW / EN / KO / RU / VI / ID / FA)",
+    cmdLock: "قفل کردن برنامه",
+    cmdZoomIn: "بزرگ‌نمایی صفحه فعال Muse (⌘+)",
+    cmdZoomOut: "کوچک‌نمایی صفحه فعال Muse (⌘-)",
+    cmdZoomReset: "بازنشانی بزرگ‌نمایی Muse (⌘0)",
+    settingsTitle: "تنظیمات و به‌روزرسانی",
+    settingsLangTitle: "زبان رابط",
+    settingsLangDesc: "به‌صورت پیش‌فرض از زبان سیستم پیروی می‌کند؛ بین چینی ساده، چینی سنتی (تایوان)، انگلیسی، کره‌ای، روسی، ویتنامی، اندونزیایی و فارسی جابه‌جا شو.",
+    settingsLangAuto: "خودکار (سیستم)",
+    settingsThemeTitle: "تم ظاهری",
+    settingsThemeDesc: "از ظاهر سیستم پیروی کن یا حالت روشن / تیره را ثابت کن.",
+    settingsThemeAuto: "خودکار (سیستم)",
+    settingsThemeLight: "روشن",
+    settingsThemeDark: "تیره",
+    settingsPinTitle: "قفل حریم خصوصی با PIN",
+    settingsPinDesc: "یک PIN چهار تا هشت رقمی بگذار تا فضای کاری چندحسابه را با یک کلیک قفل کنی.",
+    settingsPinSet: "گذاشتن PIN",
+    settingsPinChange: "تغییر PIN",
+    settingsPinClear: "خاموش کردن قفل",
+    settingsPinLockNow: "همین حالا قفل کن",
+    lockHeading: "Muse Switcher قفل است",
+    lockSub: "برای ادامه PIN حریم خصوصی را وارد کن",
+    lockPlaceholder: "PIN را وارد کن…",
+    lockUnlock: "باز کردن قفل",
+    lockWrong: "PIN اشتباه است، دوباره تلاش کن",
+    groupIsolateMem: "جداسازی حافظه اصلی",
+    groupIsolateMemTip: "اعلان جداسازی حافظه را به پرامپت‌های گروه اضافه می‌کند تا بحث گروهی حافظه چت اصلی هر حساب را آلوده نکند",
+    capHubTitle: "همگام‌سازی مهارت و MCP بین حساب‌ها",
+    capHubDesc: "مهارت‌های سفارشی و MCP/Connectorهای نصب‌شده در حساب فعال Muse را بررسی و به‌صورت گروهی با حساب‌های دیگر همگام کن (هرگز کلید یا توکن نمی‌خواند).",
+    capStepAudit: "۱. ارسال پرامپت بررسی",
+    capStepRead: "۲. وارد کردن آخرین پاسخ",
+    capStepPaste: "چسباندن JSON",
+    capBatchSync: "همگام‌سازی گروهی با حساب مقصد",
+    capSyncSelected: "حساب مقصد:",
+    capEmpty: "هنوز قابلیت مشترکی نیست. روی «۱. ارسال پرامپت بررسی» بزن، صبر کن Muse جواب بدهد، بعد روی «۲. وارد کردن آخرین پاسخ» بزن.",
+    capDelete: "حذف",
+    capSyncedTag: "همگام شد",
   },
 } as const;
 

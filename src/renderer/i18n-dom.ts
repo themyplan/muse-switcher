@@ -25,6 +25,11 @@ import {
   REGEX_RULES_ID,
   localizeEmbeddedUnitsId,
 } from "./i18n-dom-id";
+import {
+  EXACT_PHRASES_FA,
+  REGEX_RULES_FA,
+  localizeEmbeddedUnitsFa,
+} from "./i18n-dom-fa";
 import { applyTaiwanDomPass, translateZhToTw } from "./i18n-dom-zh-tw";
 
 export const EXACT_PHRASES: Record<string, string> = {
@@ -694,6 +699,10 @@ export function translateZhToId(raw: string): string {
   return translateZhWithTables(raw, EXACT_PHRASES_ID, REGEX_RULES_ID, localizeEmbeddedUnitsId, false);
 }
 
+export function translateZhToFa(raw: string): string {
+  return translateZhWithTables(raw, EXACT_PHRASES_FA, REGEX_RULES_FA, localizeEmbeddedUnitsFa, false);
+}
+
 export { translateZhToTw };
 
 export function translateZhForLang(raw: string, lang: ResolvedLang): string {
@@ -703,6 +712,7 @@ export function translateZhForLang(raw: string, lang: ResolvedLang): string {
   if (lang === "ru-RU") return translateZhToRu(raw);
   if (lang === "vi-VN") return translateZhToVi(raw);
   if (lang === "id-ID") return translateZhToId(raw);
+  if (lang === "fa-IR") return translateZhToFa(raw);
   return raw;
 }
 
@@ -732,11 +742,14 @@ export function pickLocalizedReleaseNotes(raw: string, lang: ResolvedLang): stri
   if (lang === "vi-VN" && enMatch?.[1]?.trim()) return enMatch[1].trim();
   if (lang === "id-ID" && idMatch?.[1]?.trim()) return idMatch[1].trim();
   if (lang === "id-ID" && enMatch?.[1]?.trim()) return enMatch[1].trim();
+  if (lang === "fa-IR" && enMatch?.[1]?.trim()) return enMatch[1].trim();
   if (lang === "zh-CN" && zhMatch?.[1]?.trim()) return zhMatch[1].trim();
   return text;
 }
 
 export function applyLocaleDomPass(root: HTMLElement, lang: ResolvedLang): void {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "fa-IR" ? "rtl" : "ltr";
   if (lang === "zh-CN") return;
   if (lang === "zh-TW") {
     applyTaiwanDomPass(root);
@@ -751,7 +764,9 @@ export function applyLocaleDomPass(root: HTMLElement, lang: ResolvedLang): void 
           ? translateZhToVi
           : lang === "id-ID"
             ? translateZhToId
-            : translateZhToEn;
+            : lang === "fa-IR"
+              ? translateZhToFa
+              : translateZhToEn;
 
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   let node: Node | null = walker.nextNode();
