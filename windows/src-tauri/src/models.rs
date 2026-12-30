@@ -721,7 +721,7 @@ pub struct AppSettings {
   pub download_dir: String,
   #[serde(default)]
   pub webdav: WebDavConfig,
-  #[serde(default = "default_true")]
+  #[serde(default)]
   pub auto_check_updates: bool,
   #[serde(default)]
   pub auto_warmup_on_start: bool,

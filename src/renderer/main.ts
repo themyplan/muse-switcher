@@ -7461,7 +7461,7 @@ function renderModal(): string {
                 <label class="field-row" style="justify-content:space-between;cursor:pointer">
                   <span>
                     <strong>${bi("自动允许全部工具与联网权限", "Auto-allow all tool & connection permissions")}</strong>
-                    <span class="hint-text" style="display:block;font-weight:400">${bi("跳过常规关键词过滤（适合直接连接、工具执行等全自动场景；仍保留账号登出/支付/改密底线）", "Skip generic keyword filter for tool/connection prompts (keeps logout/payment/password guard)")}</span>
+                    <span class="hint-text" style="display:block;font-weight:400">${bi("跳过常规关键词过滤（适合直接连接、工具执行等全自动场景；账号登出/支付/改密与破坏性命令底线始终保留，不可跳过）", "Skip generic keyword filter for tool/connection prompts (keeps logout/payment/password guard)")}</span>
                   </span>
                   <input type="checkbox" class="switch" id="m-pc-allow-all" ${pcModal.allowAllPermissions ? "checked" : ""} />
                 </label>

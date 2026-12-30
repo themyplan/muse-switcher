@@ -167,7 +167,7 @@ assert(winProxy.includes("is_allowed_loopback_host") && winProxy.includes("MAX_P
 const winProxyRelay = read("windows/src-tauri/src/proxy_relay.rs");
 assert(winProxyRelay.includes("is_http_connect_200") && winProxyRelay.includes("impl Drop for ProxyRelay"), "Windows proxy_relay.rs: strict CONNECT status & Drop cleanup present");
 const winUpdater = read("windows/src-tauri/src/updater.rs");
-assert(winUpdater.includes("/lucaisgrowing/muse-switcher/releases/download/") && winUpdater.includes("is_trusted_updater_hop"), "Windows updater.rs: repo path & per-hop redirect allowlist present");
+assert(winUpdater.includes("/themyplan/muse-switcher/releases/download/") && winUpdater.includes("is_trusted_updater_hop"), "Windows updater.rs: repo path & per-hop redirect allowlist present");
 const winGroup = read("windows/src-tauri/src/group_engine.rs");
 assert(winGroup.includes("kill_on_drop(true)") && winGroup.includes("parsed.set_host("), "Windows group_engine.rs: CLI kill_on_drop & trailing-dot DNS pin normalization present");
 const winScripts = read("windows/src-tauri/src/muse_scripts.rs");
