@@ -24,6 +24,13 @@ import {
 } from "../shared/group-ui-helpers";
 import { formatRemainingExpiry } from "../shared/quota";
 import {
+  ACCOUNTS_LAYOUT_MODES,
+  accountsGridColumns,
+  accountsLayoutFromSetting,
+  resolveAccountsLayout,
+  type AccountsLayoutMode,
+} from "../shared/accounts-layout";
+import {
   buildQuotaHoverTooltip,
   buildRedactedDiagnostics,
   inferAccountLoginStage,
@@ -192,6 +199,32 @@ function saveSidebarRailMode(enabled: boolean): void {
 }
 
 let sidebarCollapsed = false;
+// Accounts home (ServerBox-inspired start page, idea only). Separate branch
+// feature; previous sidebar flow stays untouched when home is closed.
+const ACCOUNTS_HOME_START_KEY = "muse_accounts_home_start_v1";
+const ACCOUNTS_HOME_LAYOUT_KEY = "muse_accounts_home_layout_v1";
+function loadAccountsHomeStart(): "accounts" | "last" {
+  try { return localStorage.getItem(ACCOUNTS_HOME_START_KEY) === "last" ? "last" : "accounts"; } catch { return "accounts"; }
+}
+let accountsHomeStart: "accounts" | "last" = loadAccountsHomeStart();
+let accountsHomeLayout: AccountsLayoutMode = (() => {
+  try { return accountsLayoutFromSetting(localStorage.getItem(ACCOUNTS_HOME_LAYOUT_KEY)); } catch { return "auto"; }
+})();
+let accountsHomeOpen = accountsHomeStart === "accounts";
+let accountsLayoutSheetOpen = false;
+let lastAccountsHomeVisible = false;
+function isAccountsHomeVisible(): boolean {
+  return accountsHomeOpen && !miniMode && snapshot?.activeSection === "accounts";
+}
+function openAccountsHome(): void {
+  accountsHomeOpen = true;
+  accountsLayoutSheetOpen = false;
+  render();
+}
+function closeAccountsHome(): void {
+  accountsHomeOpen = false;
+  accountsLayoutSheetOpen = false;
+}
 let sidebarRailMode = loadSidebarRailMode();
 let railHoverExpanded = false;
 let railEnterTimer: number | null = null;
@@ -1195,7 +1228,7 @@ async function openModal(next: ModalState): Promise<void> {
   }
   modalNeedsAnim = Boolean(next) && (!modal || modal.kind !== next?.kind);
   modal = next;
-  await api.setModalOpen(Boolean(next));
+  await api.setModalOpen(Boolean(next) || isAccountsHomeVisible());
   render();
 }
 
@@ -1477,7 +1510,7 @@ function setTopbarToolsMenuOpen(open: boolean, skipNativeSync: boolean = false):
   btn?.classList.toggle("open", open);
   pop?.classList.toggle("open", open);
   if (!skipNativeSync && snapshot?.activeSection === "accounts" && !appLocked) {
-    void api.setModalOpen(open || Boolean(modal));
+    void api.setModalOpen(open || Boolean(modal) || isAccountsHomeVisible());
   }
 }
 const groupMsgActiveStartMs = new Map<string, number>();
@@ -3341,6 +3374,139 @@ function renderSidebar(): string {
 
 // ------------------------------------------------------------------ Stages
 
+
+function accountsLayoutLabel(mode: AccountsLayoutMode): string {
+  switch (mode) {
+    case "cards": return bi("卡片", "Cards");
+    case "rows": return bi("行", "Rows");
+    case "grid": return bi("网格", "Grid");
+    default: return bi("自动", "Auto");
+  }
+}
+
+function renderAccountsHome(): string {
+  if (!snapshot) return `<main class="stage"></main>`;
+  const accounts = [...snapshot.accounts].sort(
+    (a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned))
+  );
+  const botStatus = (id: string) =>
+    (snapshot!.accountBotStates || []).find((b) => b.accountId === id)?.status || "idle";
+  const ready = accounts.filter((a) => a.authState === "authenticated" && botStatus(a.id) !== "needs_auth").length;
+  const waiting = accounts.filter((a) => botStatus(a.id) === "needs_auth").length;
+  const quotas = accounts
+    .map((a) => getAccountRemainingPercent(a))
+    .filter((v): v is number => typeof v === "number");
+  const avgQuota = quotas.length ? Math.round(quotas.reduce((x, y) => x + y, 0) / quotas.length) : null;
+
+  const listW = Math.max(320, window.innerWidth - 56);
+  const listH = Math.max(240, window.innerHeight - 260);
+  const resolved = resolveAccountsLayout(accountsHomeLayout, accounts.length, listW, listH);
+  const autoResolved = resolveAccountsLayout("auto", accounts.length, listW, listH);
+
+  const statusOf = (acc: MuseAccountRecord): { cls: string; label: string } => {
+    const bot = botStatus(acc.id);
+    const pageErr = snapshot!.accountErrors.find((e) => e.accountId === acc.id);
+    if (pageErr || acc.authState === "logged_out") return { cls: "err", label: bi("未登录", "Signed out") };
+    if (bot === "needs_auth") return { cls: "warn", label: bi("待批准", "Waiting") };
+    if (bot === "working") return { cls: "working", label: bi("工作中", "Working") };
+    if (acc.authState === "authenticated") return { cls: "ok", label: bi("就绪", "Ready") };
+    return { cls: "warn", label: bi("待登录", "Sign in") };
+  };
+  const avatarHtml = (acc: MuseAccountRecord, size: number) => {
+    const initial = (acc.alias || "M").slice(0, 1).toUpperCase();
+    return `<div class="acc-avatar" style="width:${size}px;height:${size}px;border-radius:${Math.round(size / 3.5)}px;font-size:${Math.round(size / 2.6)}px;${acc.avatarUrl ? "" : `background:${avatarGradientFor(acc.id || acc.alias)}`}">${acc.avatarUrl ? `<img src="${esc(acc.avatarUrl)}" alt="" draggable="false" />` : esc(initial)}</div>`;
+  };
+
+  let listHtml = "";
+  if (accounts.length === 0) {
+    listHtml = `<div class="accounts-home-empty">
+      <p>${bi("暂无 Muse 账号。", "No Muse accounts yet.")}</p>
+      <button class="btn primary" id="btn-home-add">${ICO.plus} ${t("addAccount", languagePref)}</button>
+    </div>`;
+  } else if (resolved === "rows") {
+    listHtml = `<div class="accounts-home-rows">${accounts.map((acc) => {
+      const st = statusOf(acc);
+      return `<button type="button" class="accounts-home-row ${acc.id === snapshot!.activeAccountId ? "active" : ""}" data-home-account="${esc(acc.id)}" title="${esc(acc.email || acc.alias)}">
+        <span class="accounts-home-dot ${st.cls}"></span>
+        <span class="accounts-home-row-name">${esc(acc.alias)}</span>
+      </button>`;
+    }).join("")}</div>`;
+  } else if (resolved === "grid") {
+    const cols = accountsGridColumns(listW);
+    listHtml = `<div class="accounts-home-grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${accounts.map((acc) => {
+      const st = statusOf(acc);
+      const rem = getAccountRemainingPercent(acc);
+      return `<button type="button" class="accounts-home-tile ${acc.id === snapshot!.activeAccountId ? "active" : ""}" data-home-account="${esc(acc.id)}" title="${esc(acc.email || acc.alias)}">
+        ${avatarHtml(acc, 36)}
+        <span class="accounts-home-tile-name">${esc(acc.alias)}</span>
+        <span class="accounts-home-tile-sub"><span class="accounts-home-dot ${st.cls}"></span>${rem !== null ? `${rem}%` : esc(st.label)}</span>
+      </button>`;
+    }).join("")}</div>`;
+  } else {
+    listHtml = `<div class="accounts-home-cards">${accounts.map((acc) => {
+      const st = statusOf(acc);
+      const rem = getAccountRemainingPercent(acc);
+      const usedPct = acc.quotaDetail?.planUsedPercent ?? (rem !== null ? 100 - rem : null);
+      return `<div class="accounts-home-card ${acc.id === snapshot!.activeAccountId ? "active" : ""}" data-home-account="${esc(acc.id)}" role="button" tabindex="0" title="${esc(acc.email || acc.alias)}">
+        <div class="accounts-home-card-head">
+          ${avatarHtml(acc, 40)}
+          <div class="accounts-home-card-main">
+            <div class="accounts-home-card-name">${esc(acc.alias)}</div>
+            <div class="accounts-home-card-sub" dir="ltr">${esc(acc.email || st.label)}</div>
+          </div>
+          ${rem !== null ? `<strong class="accounts-home-card-quota">${rem}%</strong>` : ""}
+        </div>
+        ${usedPct !== null ? `<div class="quota-bar"><div class="quota-fill ${usedPct >= 95 ? "danger" : usedPct >= 80 ? "warn" : ""}" style="width:${Math.min(100, Math.max(0, usedPct))}%"></div></div>` : ""}
+        <div class="accounts-home-card-meta">
+          <span class="badge"><span class="accounts-home-dot ${st.cls}"></span>${esc(st.label)}</span>
+          ${acc.proxyUrl ? `<span class="badge muted" title="${esc(maskProxyUrl(acc.proxyUrl))}">${bi("独立代理", "Proxy")}</span>` : ""}
+          ${acc.timezone ? `<span class="badge muted" dir="ltr">${esc(acc.timezone)}</span>` : ""}
+          <span class="spacer"></span>
+          <span data-stop-prop="1">
+            <button type="button" class="icon-op ${acc.pinned ? "active" : ""}" data-pin-account="${esc(acc.id)}" title="${acc.pinned ? "取消置顶" : "置顶账号"}">${ICO.pin}</button>
+            <button type="button" class="icon-op" data-edit-account="${esc(acc.id)}" title="账号设置 / 标签 / 代理 / Cookie">${ICO.sliders}</button>
+            <button type="button" class="icon-op danger" data-delete-account="${esc(acc.id)}" title="删除账号">${ICO.trash}</button>
+          </span>
+        </div>
+      </div>`;
+    }).join("")}</div>`;
+  }
+
+  const sheetHtml = accountsLayoutSheetOpen
+    ? `<div class="accounts-layout-sheet-backdrop" id="accounts-layout-backdrop">
+        <div class="accounts-layout-sheet" role="dialog" aria-label="${bi("布局", "Layout")}">
+          ${ACCOUNTS_LAYOUT_MODES.map((mode) => `
+            <button type="button" class="accounts-layout-option ${mode === accountsHomeLayout ? "active" : ""}" data-home-layout="${mode}">
+              <span>${accountsLayoutLabel(mode)}</span>
+              ${mode === accountsHomeLayout ? `<span class="accounts-layout-check">✓</span>` : ""}
+            </button>`).join("")}
+          <div class="accounts-layout-auto-note">${accountsLayoutLabel("auto")} · ${accounts.length} → ${accountsLayoutLabel(autoResolved)}</div>
+        </div>
+      </div>`
+    : "";
+
+  return `
+    <main class="stage accounts-home-stage">
+      <div class="accounts-home">
+        <div class="accounts-home-head">
+          <h1>${bi("账号", "Accounts")}</h1>
+          <span class="spacer"></span>
+          <button type="button" class="btn sm" id="btn-home-layout" title="${bi("布局", "Layout")}">${ICO.layout} ${accountsLayoutLabel(accountsHomeLayout)}</button>
+          <button type="button" class="btn sm primary" id="btn-home-add">${ICO.plus} ${t("addAccount", languagePref)}</button>
+        </div>
+        <div class="accounts-home-summary">
+          <div class="accounts-home-summary-item"><strong>${accounts.length}</strong><span>${bi("账号", "Accounts")}</span></div>
+          <div class="accounts-home-summary-item"><strong>${ready}</strong><span>${bi("就绪", "Ready")}</span></div>
+          <div class="accounts-home-summary-item"><strong>${waiting}</strong><span>${bi("待批准", "Waiting")}</span></div>
+          <div class="accounts-home-summary-item"><strong>${avgQuota !== null ? `${avgQuota}%` : "—"}</strong><span>${bi("平均剩余", "Avg left")}</span></div>
+        </div>
+        <div class="accounts-home-list">${listHtml}</div>
+      </div>
+      ${sheetHtml}
+    </main>
+  `;
+}
+
 function renderAccountsStage(): string {
   const acc = getActiveAccount();
   if (!acc || !snapshot) {
@@ -3418,6 +3584,7 @@ function renderAccountsStage(): string {
     <main class="stage">
       <div class="subbar">
         <div class="nav-icon-group">
+          <button class="btn sm" id="btn-back-accounts-home" title="${bi("账号列表", "Accounts list")}">${ICO.layers} ${bi("账号", "Accounts")}</button>
           <button class="icon-op" id="btn-muse-back" title="后退">${ICO.arrowLeft}</button>
           <button class="icon-op" id="btn-muse-forward" title="前进">${ICO.arrowRight}</button>
           <button class="icon-op" id="btn-muse-home" title="新建对话 / 回到 Muse 首页">${ICO.home}</button>
@@ -6183,6 +6350,16 @@ function renderSettingsStage(): string {
             </div>
             <div class="toggle-row">
               <div>
+                <strong>${bi("打开时显示", "On open")}</strong>
+                <small>${bi("启动时先显示账号列表，或直接打开上次账号。", "Show the accounts list first, or open the last account directly.")}</small>
+              </div>
+              <select id="set-accounts-home-start" class="select" style="min-width:205px">
+                <option value="accounts" ${accountsHomeStart === "accounts" ? "selected" : ""}>${bi("账号列表", "Accounts list")}</option>
+                <option value="last" ${accountsHomeStart === "last" ? "selected" : ""}>${bi("上次账号", "Last account")}</option>
+              </select>
+            </div>
+            <div class="toggle-row">
+              <div>
                 <strong>关闭窗口时最小化到系统托盘</strong>
                 <small>保留菜单栏快捷入口与后台保活状态。</small>
               </div>
@@ -8212,7 +8389,7 @@ function render(): void {
       if ((inp?.value || "").trim() === privacyPin) {
         appLocked = false;
         lockError = "";
-        void api.setModalOpen(Boolean(modal));
+        void api.setModalOpen(Boolean(modal) || isAccountsHomeVisible());
         render();
       } else {
         lockError = t("lockWrong", languagePref);
@@ -8233,8 +8410,14 @@ function render(): void {
   const prevModalScroll = document.querySelector(".modal-body")?.scrollTop ?? 0;
   const prevMemberCheckScroll = document.querySelector(".member-check-list")?.scrollTop ?? 0;
 
+  const homeVisible = isAccountsHomeVisible();
+  if (homeVisible !== lastAccountsHomeVisible) {
+    lastAccountsHomeVisible = homeVisible;
+    void api.setModalOpen(homeVisible || Boolean(modal));
+  }
   let stageHtml = "";
-  if (miniMode) stageHtml = `<main class="stage"></main>`;
+  if (homeVisible) stageHtml = renderAccountsHome();
+  else if (miniMode) stageHtml = `<main class="stage"></main>`;
   else if (snapshot.activeSection === "accounts") stageHtml = renderAccountsStage();
   else if (snapshot.activeSection === "groups") stageHtml = renderGroupStage();
   else if (snapshot.activeSection === "skills_plugins") stageHtml = renderSkillsPluginsStage();
@@ -8256,7 +8439,7 @@ function render(): void {
       ${renderTopBar()}
       ${floatingNoticeHtml}
       <div class="workspace">
-        ${miniMode ? "" : renderSidebar()}
+        ${miniMode || homeVisible ? "" : renderSidebar()}
         ${stageHtml}
       </div>
     </div>
@@ -8764,6 +8947,63 @@ function bindGroupFeedEvents(): void {
 }
 
 function bindEvents(): void {
+  document.getElementById("btn-back-accounts-home")?.addEventListener("click", () => openAccountsHome());
+  document.getElementById("btn-home-add")?.addEventListener("click", () => void openAddAccountModal());
+  document.getElementById("btn-home-layout")?.addEventListener("click", () => {
+    accountsLayoutSheetOpen = true;
+    render();
+  });
+  document.getElementById("accounts-layout-backdrop")?.addEventListener("click", (e) => {
+    if (e.target === e.currentTarget) {
+      accountsLayoutSheetOpen = false;
+      render();
+    }
+  });
+  document.querySelectorAll<HTMLElement>("[data-home-layout]").forEach((el) => {
+    el.onclick = () => {
+      accountsHomeLayout = accountsLayoutFromSetting(el.dataset.homeLayout);
+      try { localStorage.setItem(ACCOUNTS_HOME_LAYOUT_KEY, accountsHomeLayout); } catch {}
+      accountsLayoutSheetOpen = false;
+      render();
+    };
+  });
+  document.querySelectorAll<HTMLElement>("[data-home-account]").forEach((el) => {
+    const accId = el.dataset.homeAccount!;
+    el.onclick = () => {
+      closeAccountsHome();
+      void runAction(() => api.selectAccount(accId));
+    };
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        closeAccountsHome();
+        void runAction(() => api.selectAccount(accId));
+      }
+    });
+    el.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      const acc = snapshot?.accounts.find((a) => a.id === accId);
+      if (!acc) return;
+      void openModal({
+        kind: "account",
+        editingId: acc.id,
+        alias: acc.alias,
+        email: acc.email || "",
+        note: acc.note,
+        tags: (acc.tags || []).join(", "),
+        proxyUrl: acc.proxyUrl || "",
+        timezone: acc.timezone || "",
+        cookieText: "",
+        proxyTestMsg: "",
+      });
+    });
+  });
+  document.getElementById("set-accounts-home-start")?.addEventListener("change", (e) => {
+    accountsHomeStart = (e.target as HTMLSelectElement).value === "last" ? "last" : "accounts";
+    try { localStorage.setItem(ACCOUNTS_HOME_START_KEY, accountsHomeStart); } catch {}
+    render();
+  });
+
   document.getElementById("btn-nav-drawer-collapse")?.addEventListener("click", (ev) => {
     ev.stopPropagation();
     setNavDrawerExpanded(false);
@@ -8780,6 +9020,7 @@ function bindEvents(): void {
           return;
         }
         if (snapshot?.activeSection === sec) {
+          if (sec === "accounts" && !accountsHomeOpen) openAccountsHome();
           return;
         }
       }
@@ -8792,7 +9033,7 @@ function bindEvents(): void {
       void runAction(async () => {
         const snap = await api.setSection(sec);
         if (wasToolsOpen && !modal && !appLocked) {
-          await api.setModalOpen(false);
+          await api.setModalOpen(isAccountsHomeVisible());
         }
         return snap;
       });
