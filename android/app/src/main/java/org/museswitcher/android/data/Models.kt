@@ -256,6 +256,8 @@ data class AppSettings(
     val maxWarmWebViews: Int = 4,
     val desktopUserAgent: Boolean = false,
     val showBottomAccountBar: Boolean = false,
+    val startScreen: String = "accounts", // "accounts" | "last"
+    val accountsLayout: String = "auto", // "auto" | "cards" | "rows" | "grid"
     val darkMode: String = "system", // "system" | "light" | "dark"
     val language: String = "system", // "system" | "zh-CN" | "zh-TW" | "en-US" | "ko-KR" | "ru-RU" | "id-ID"
     val notificationsEnabled: Boolean = true,

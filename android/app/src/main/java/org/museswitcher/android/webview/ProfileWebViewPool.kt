@@ -94,6 +94,7 @@ class ProfileWebViewPool(
 
     // LinkedHashMap in access-order gives clean LRU eviction
     private val warmViews = LinkedHashMap<String, WebView>(8, 0.75f, true)
+    private val appliedTimezone = HashMap<String, String?>()
     private var activeAccountId: String? = null
     private var currentSettings: AppSettings = AppSettings()
     private val bridgeScript: String by lazy {
@@ -193,6 +194,13 @@ class ProfileWebViewPool(
     }
 
     private fun mountAndShowAccountView(account: AccountRecord, reloadIfExisting: Boolean = false) {
+        // Timezone lock is baked in at document start; a changed timezone
+        // needs a fresh WebView so no page keeps the old clock.
+        if (warmViews.containsKey(account.id) &&
+            appliedTimezone[account.id] != account.timezone?.trim()?.ifEmpty { null }
+        ) {
+            destroyWebView(account.id)
+        }
         val existed = warmViews.containsKey(account.id)
         val target = warmViews[account.id] ?: createWebViewForAccount(account).also { wv ->
             warmViews[account.id] = wv
@@ -469,6 +477,7 @@ class ProfileWebViewPool(
         }
 
         configureWebViewSettings(wv, currentSettings.desktopUserAgent)
+        installTimezoneLock(wv, account)
 
         val cm = cookieManagerFor(account)
         cm.setAcceptCookie(true)
@@ -526,6 +535,20 @@ class ProfileWebViewPool(
                     }
                 }
                 return true
+            }
+
+            override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                super.onPageStarted(view, url, favicon)
+                val target = view ?: return
+                if (url != null && url.startsWith("https://")) {
+                    val host = Uri.parse(url).host?.lowercase() ?: ""
+                    if (host == "muse.ai" || host.endsWith(".muse.ai")) {
+                        // Earliest fallback when document-start scripts are
+                        // unsupported; script is idempotent per timezone.
+                        TimezoneScript.scriptFor((getLatestAccount(account.id) ?: account).timezone)
+                            ?.let { target.evaluateJavascript(it, null) }
+                    }
+                }
             }
 
             override fun onPageFinished(view: WebView?, url: String?) {
@@ -603,6 +626,7 @@ class ProfileWebViewPool(
             WebViewCompat.setProfile(popup, account.profileName())
         }
         configureWebViewSettings(popup, currentSettings.desktopUserAgent)
+        installTimezoneLock(popup, account)
         val cm = cookieManagerFor(account)
         cm.setAcceptCookie(true)
         cm.setAcceptThirdPartyCookies(popup, true)
@@ -698,23 +722,26 @@ class ProfileWebViewPool(
     private fun injectTimezoneAndBridge(wv: WebView, account: AccountRecord) {
         pushAutoApproveFlags(wv)
         applyDarkMode(wv, isDarkModeEnabled())
-        val tz = account.timezone?.trim().orEmpty()
-        if (tz.isNotEmpty() && tz.matches(Regex("^[A-Za-z0-9_+\\-/]{1,64}$"))) {
-            val tzJs = """
-                (function(){
-                  try {
-                    const orig = Intl.DateTimeFormat.prototype.resolvedOptions;
-                    Intl.DateTimeFormat.prototype.resolvedOptions = function() {
-                      const r = orig.apply(this, arguments);
-                      r.timeZone = "$tz";
-                      return r;
-                    };
-                  } catch(_) {}
-                })();
-            """.trimIndent()
-            wv.evaluateJavascript(tzJs, null)
-        }
+        TimezoneScript.scriptFor(account.timezone)?.let { wv.evaluateJavascript(it, null) }
         wv.evaluateJavascript(bridgeScript, null)
+    }
+
+    /**
+     * Registers the timezone lock at document start (before any page script
+     * can read the device clock) when the WebView supports it.
+     */
+    private fun installTimezoneLock(wv: WebView, account: AccountRecord) {
+        appliedTimezone[account.id] = account.timezone?.trim()?.ifEmpty { null }
+        val script = TimezoneScript.scriptFor(account.timezone) ?: return
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            runCatching {
+                WebViewCompat.addDocumentStartJavaScript(
+                    wv,
+                    script,
+                    setOf("https://muse.ai", "https://*.muse.ai"),
+                )
+            }
+        }
     }
 
     private fun pushAutoApproveFlags(wv: WebView) {
@@ -817,6 +844,7 @@ class ProfileWebViewPool(
     }
 
     private fun destroyWebView(accountId: String) {
+        appliedTimezone.remove(accountId)
         val wv = warmViews.remove(accountId) ?: return
         try {
             wv.onPause()

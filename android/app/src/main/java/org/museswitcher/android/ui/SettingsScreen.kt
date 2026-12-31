@@ -467,6 +467,18 @@ fun SettingsScreen(
                     onCheckedChange = { onUpdateSettings(settings.copy(showBottomAccountBar = it)) },
                 )
 
+                Spacer(Modifier.height(12.dp))
+                Text(AppLang.tr(locale, "启动时打开", "Open on start", "시작 시 열기", "При запуске", fa = "هنگام باز شدن"), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.height(8.dp))
+                PillSelectorRow(
+                    options = listOf(
+                        "accounts" to AppLang.tr(locale, "账号列表", "Accounts list", "계정 목록", "Список аккаунтов", fa = "فهرست حساب‌ها"),
+                        "last" to AppLang.tr(locale, "上次账号", "Last account", "마지막 계정", "Последний аккаунт", fa = "آخرین حساب"),
+                    ),
+                    selectedKey = settings.startScreen,
+                    onSelect = { onUpdateSettings(settings.copy(startScreen = it)) },
+                )
+
                 HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp), thickness = 0.5.dp)
 
                 Row(

@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PushPin
@@ -98,6 +99,7 @@ fun MainScreen(
     updateInfo: ReleaseUpdateInfo?,
     webViewContainer: FrameLayout,
     onOpenDrawer: () -> Unit,
+    onOpenAccountsHome: () -> Unit = {},
     onSelectAccount: (AccountRecord) -> Unit,
     onAddAccount: () -> Unit,
     onEditAccount: (AccountRecord) -> Unit,
@@ -332,6 +334,16 @@ fun MainScreen(
                                 )
                             }
 
+                            IconButton(
+                                onClick = onOpenAccountsHome,
+                                modifier = Modifier.size(34.dp),
+                            ) {
+                                Icon(
+                                    Icons.Default.GridView,
+                                    contentDescription = AppLang.tr(locale, "账号列表", "Accounts", "계정 목록", "Список аккаунтов", fa = "حساب‌ها"),
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
                             if (sortedAccounts.size >= 2) {
                                 IconButton(
                                     onClick = onSwitchBestQuota,

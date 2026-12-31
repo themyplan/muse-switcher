@@ -40,6 +40,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.museswitcher.android.data.AccountRecord
 import org.museswitcher.android.data.AccountRouting
+import org.museswitcher.android.data.AccountsLayout
 import org.museswitcher.android.data.AccountStore
 import org.museswitcher.android.data.AppSettings
 import org.museswitcher.android.data.BackupAccountDto
@@ -59,6 +60,7 @@ import org.museswitcher.android.net.AccountProxyManager
 import org.museswitcher.android.ui.AccountEditorSheet
 import org.museswitcher.android.ui.AppLang
 import org.museswitcher.android.ui.UiLocale
+import org.museswitcher.android.ui.AccountsHomeScreen
 import org.museswitcher.android.ui.MainScreen
 import org.museswitcher.android.ui.PassphraseDialog
 import org.museswitcher.android.ui.QuickPromptsSheet
@@ -98,6 +100,7 @@ class MainActivity : ComponentActivity() {
     private var editingAccount by mutableStateOf<AccountRecord?>(null)
     private var pendingDeleteAccount by mutableStateOf<AccountRecord?>(null)
     private var showSettings by mutableStateOf(false)
+    private var showAccountsHome by mutableStateOf(false)
     private var showQuickPrompts by mutableStateOf(false)
     private var pendingImportUri by mutableStateOf<Uri?>(null)
     private var pendingExportUri by mutableStateOf<Uri?>(null)
@@ -268,6 +271,7 @@ class MainActivity : ComponentActivity() {
         if (initialAccount != null) {
             selectAccount(initialAccount)
         }
+        showAccountsHome = notifiedId == null && appState.settings.startScreen != "last"
 
         // Silent background update check on launch (when enabled)
         if (appState.settings.autoCheckUpdates) {
@@ -282,7 +286,11 @@ class MainActivity : ComponentActivity() {
                         showSettings = false
                         return
                     }
-                    if (webViewPool.goBackActive()) return
+                    if (!showAccountsHome && webViewPool.goBackActive()) return
+                    if (!showAccountsHome && appState.accounts.isNotEmpty()) {
+                        showAccountsHome = true
+                        return
+                    }
                     isEnabled = false
                     onBackPressedDispatcher.onBackPressed()
                 }
@@ -330,6 +338,32 @@ class MainActivity : ComponentActivity() {
                         onInstallUpdate = { info -> runInstallUpdate(info) },
                         onOpenUrl = { url -> openExternalTrustedUrl(url) },
                     )
+                } else if (showAccountsHome) {
+                    AccountsHomeScreen(
+                        snackbarHostState = snackbarHostState,
+                        accounts = appState.accounts,
+                        activeAccountId = appState.activeAccountId,
+                        layout = AccountsLayout.fromSetting(appState.settings.accountsLayout),
+                        locale = locale,
+                        onLayoutChange = { mode ->
+                            updateSettings(appState.settings.copy(accountsLayout = mode.settingValue()))
+                        },
+                        onSelectAccount = { acc -> selectAccount(acc) },
+                        onAddAccount = {
+                            editingAccount = null
+                            showAccountEditor = true
+                        },
+                        onEditAccount = { acc ->
+                            editingAccount = acc
+                            showAccountEditor = true
+                        },
+                        onTogglePin = { acc ->
+                            mutateAccount(acc.id) { it.copy(pinned = !it.pinned) }
+                        },
+                        onDeleteAccount = { acc -> pendingDeleteAccount = acc },
+                        onOpenSettings = { showSettings = true },
+                        onQuickImportBackup = { importBackupLauncher.launch(arrayOf("*/*")) },
+                    )
                 } else {
                     MainScreen(
                         drawerState = drawerState,
@@ -345,6 +379,7 @@ class MainActivity : ComponentActivity() {
                         updateInfo = updateInfo,
                         webViewContainer = webViewPool.containerView(),
                         onOpenDrawer = { scope.launch { drawerState.open() } },
+                        onOpenAccountsHome = { showAccountsHome = true },
                         onSelectAccount = { acc ->
                             selectAccount(acc)
                             scope.launch { drawerState.close() }
@@ -704,6 +739,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun selectAccount(account: AccountRecord, reloadIfExisting: Boolean = false) {
+        showAccountsHome = false
         if (appState.activeAccountId != account.id) {
             persist(appState.copy(activeAccountId = account.id))
         }
