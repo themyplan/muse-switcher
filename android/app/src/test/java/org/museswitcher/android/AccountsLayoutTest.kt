@@ -14,10 +14,10 @@ class AccountsLayoutTest {
     }
 
     @Test fun autoManyAccountsRowsThenGrid() {
-        // 9 accounts: cards no longer fit 90%, rows do
+        // 8 accounts: cards no longer fit 90%, rows do
         assertEquals(
             AccountsLayout.ROWS,
-            AccountsLayout.AUTO.resolve(count = 9, widthDp = 360f, heightDp = 560f),
+            AccountsLayout.AUTO.resolve(count = 8, widthDp = 360f, heightDp = 560f),
         )
         // 40 accounts: neither fits, grid
         assertEquals(
