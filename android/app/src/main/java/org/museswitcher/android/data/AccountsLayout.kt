@@ -15,14 +15,6 @@ import kotlin.math.max
  */
 enum class AccountsLayout { AUTO, CARDS, ROWS, GRID;
 
-    companion object {
-        fun fromSetting(value: String?): AccountsLayout = when (value?.lowercase()) {
-            "cards" -> CARDS
-            "rows" -> ROWS
-            "grid" -> GRID
-            else -> AUTO
-        }
-    }
 
     fun settingValue(): String = name.lowercase()
 
@@ -50,7 +42,14 @@ enum class AccountsLayout { AUTO, CARDS, ROWS, GRID;
         return GRID
     }
 
-    companion object Sizes {
+    companion object {
+        fun fromSetting(value: String?): AccountsLayout = when (value?.lowercase()) {
+            "cards" -> CARDS
+            "rows" -> ROWS
+            "grid" -> GRID
+            else -> AUTO
+        }
+
         const val CARD_HEIGHT_DP = 132f
         const val ROW_HEIGHT_DP = 56f
         const val SPACING_DP = 10f

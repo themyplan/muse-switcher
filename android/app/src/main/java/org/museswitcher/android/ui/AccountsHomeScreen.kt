@@ -1,5 +1,6 @@
 package org.museswitcher.android.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -79,7 +80,7 @@ import org.museswitcher.android.ui.theme.AtelierWarn
  * a layout button opening a bottom sheet (auto/cards/rows/grid), tap an
  * account to open it. Rows show name + status dot only.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun AccountsHomeScreen(
     snackbarHostState: SnackbarHostState,
@@ -328,6 +329,7 @@ private fun SummaryItem(value: String, label: String) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AccountCard(
     account: AccountRecord,
@@ -438,6 +440,7 @@ private fun AccountCard(
 }
 
 /** Rows: name + status dot only, per user spec. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AccountRow(
     account: AccountRecord,
@@ -472,6 +475,7 @@ private fun AccountRow(
     HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AccountTile(
     account: AccountRecord,
